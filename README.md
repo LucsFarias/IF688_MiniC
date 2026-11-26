@@ -115,6 +115,7 @@ The binary accepts two commands:
 ```
 minic --check <file.minic>   # parse + type-check only
 minic --run   <file.minic>   # parse + type-check + interpret
+minic --tac   <file.minic>   # parse + type-check + print three-address code
 ```
 
 ---

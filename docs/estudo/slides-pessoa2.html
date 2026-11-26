@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pessoa 2 — parser de type, passo a passo</title>
+<style>
+  :root {
+    --bg: #12141a;
+    --panel: #1c212b;
+    --border: #2e3644;
+    --text: #e8edf5;
+    --muted: #8b95a8;
+    --dim: #5c6575;
+    --accent: #f5c542;
+    --accent-dim: #3d3420;
+    --ok: #3dd68c;
+    --err: #ff6b7a;
+    --code: #abb2bf;
+    --comment: #7f8b9e;
+    --kw: #c678dd;
+    --fn: #61afef;
+    --ty: #e5c07b;
+    --str: #98c379;
+    --num: #d19a66;
+    --op: #56b6c2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  body { display: flex; flex-direction: column; }
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  .pill {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: #2a3140; color: var(--muted); font-family: ui-monospace, Consolas, monospace;
+  }
+  .pill.ok { background: #163528; color: var(--ok); }
+  .pill.fail { background: #3a1820; color: var(--err); }
+  .pill.talk { background: #2a3140; color: var(--accent); }
+  .nav { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .nav kbd {
+    font-family: ui-monospace, Consolas, monospace;
+    background: #2a3140; padding: 1px 6px; border-radius: 4px; font-size: 11px;
+  }
+  main {
+    flex: 1; display: grid; grid-template-columns: 1.15fr 0.85fr;
+    min-height: 0;
+  }
+  body.title-mode main { grid-template-columns: 1fr; }
+  body.title-mode .source-col { display: none; }
+  .col {
+    min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    border-right: 1px solid var(--border);
+  }
+  .source-col { border-right: none; }
+  .col-h {
+    padding: 8px 16px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .col-body { flex: 1; overflow: auto; padding: 12px 16px 20px; }
+  body.title-mode #code-body { padding: 0; overflow: hidden; }
+  pre.snippet {
+    margin: 0; font-family: ui-monospace, Consolas, "Cascadia Code", monospace;
+    font-size: 12.5px; line-height: 1.45; color: var(--code); white-space: pre;
+  }
+  .ln { display: block; padding: 0 8px; border-radius: 3px; opacity: 0.4; }
+  .ln .c { color: var(--comment); font-style: italic; }
+  .ln .k { color: var(--kw); }
+  .ln .fn { color: var(--fn); }
+  .ln .ty { color: var(--ty); }
+  .ln .st { color: var(--str); }
+  .ln .n { color: var(--num); }
+  .ln .op { color: var(--op); }
+  .ln.active { opacity: 1; background: var(--accent-dim); box-shadow: inset 3px 0 0 var(--accent); }
+  .ln.active .c { color: #a8986a; }
+  .tape {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 22px; line-height: 1.7; white-space: pre-wrap; word-break: break-all;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 18px 20px; min-height: 120px;
+  }
+  .tape .done { color: var(--dim); }
+  .tape .cur {
+    background: var(--accent); color: #1a1408; border-radius: 4px;
+    padding: 1px 2px; box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .tape .todo { color: var(--text); }
+  .tape.fail-tape .cur { background: var(--err); color: #2a0a10; box-shadow: 0 0 0 3px #3a1820; }
+  .meta { margin-top: 16px; display: grid; gap: 10px; }
+  .box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px;
+  }
+  .box b { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .box code { font-family: ui-monospace, Consolas, monospace; color: var(--accent); font-size: 13px; }
+  .box.ast code { color: var(--ok); white-space: pre-wrap; }
+  .box.err code { color: var(--err); }
+  .note { color: var(--text); font-size: 15px; line-height: 1.55; max-width: 72ch; }
+  .note ul { padding-left: 1.2em; }
+  footer {
+    flex-shrink: 0; display: flex; align-items: center; gap: 12px;
+    padding: 8px 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px;
+  }
+  .bar { flex: 1; height: 4px; background: #2a3140; border-radius: 2px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0%; }
+  .talk { padding: 28px 40px; overflow: auto; }
+  .contrib {
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 16px; height: 100%; padding: 8px 20px 16px; max-width: none;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  }
+  .card .num {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: .14em;
+    color: var(--accent); font-weight: 700;
+  }
+  .card h2 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.25; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .io div { border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; line-height: 1.4; }
+  .io .before { background: #3a1820; color: #ffb4bc; }
+  .io .after { background: #163528; color: #9aecc0; }
+  .io .lab { display: block; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 4px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.4; flex: 1; }
+  body.cover-mode header h1,
+  body.cover-mode header .pill,
+  body.cover-mode #code-h { display: none; }
+  body.cover-mode header { border-bottom: none; }
+  .cover {
+    height: 100%;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 40px 72px 56px;
+    gap: 18px;
+  }
+  .cover .kicker {
+    color: var(--accent); font-size: 13px; font-weight: 650;
+    letter-spacing: .18em; text-transform: uppercase;
+  }
+  .cover h2 {
+    margin: 0; font-size: 40px; font-weight: 650; line-height: 1.18;
+    max-width: 16ch;
+  }
+  .cover .members {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px 40px; max-width: 780px; margin-top: 28px;
+  }
+  .cover .member {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 2px 12px;
+    color: var(--dim); font-size: 18px;
+  }
+  .syntax {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr auto;
+    gap: 14px;
+    height: 100%;
+    padding: 8px 20px 12px;
+  }
+  .syntax .card h2 { font-size: 16px; }
+  .syn-code {
+    margin: 0; flex: 1;
+    font-family: ui-monospace, Consolas, "Cascadia Code", monospace;
+    font-size: 12.5px; line-height: 1.4; color: var(--code);
+    background: #161920; border-radius: 8px; padding: 10px 12px;
+    white-space: pre; overflow: auto;
+  }
+  .syntax .rules {
+    grid-column: 1 / -1;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .syntax .rule {
+    font-size: 12.5px; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 999px; padding: 7px 14px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Pessoa 2</h1>
+  <span class="pill" id="section">capa</span>
+  <span class="pill" id="outcome"></span>
+  <div class="nav"><kbd>←</kbd> <kbd>→</kbd> <kbd>espaço</kbd> · clique avança</div>
+</header>
+<main>
+  <div class="col" id="code-col">
+    <div class="col-h" id="code-h">snippet</div>
+    <div class="col-body" id="code-body"></div>
+  </div>
+  <div class="col source-col" id="source-col">
+    <div class="col-h">fonte MiniC sendo lido</div>
+    <div class="col-body">
+      <div class="tape" id="tape"></div>
+      <div class="meta">
+        <div class="box" id="rest-box"><b>rest (ainda não lido)</b><code id="rest"></code></div>
+        <div class="box ast" id="ast-box"><b>AST / resultado</b><code id="ast"></code></div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  <span id="counter">1 / 1</span>
+  <div class="bar"><i id="fill"></i></div>
+  <span>commit 35fd6bb</span>
+</footer>
+<script>
+const SNIPPETS = {
+  ident: [
+    'const RESERVED: &[&str] = &[',
+    '    "true", "false", "int", "float", "bool", "str", "void", "return", "type", "match",',
+    '];',
+    '',
+    'pub fn identifier(input: &str) -> IResult<&str, &str> {',
+    '    let id_parser = recognize(pair(',
+    '        take_while1(|c: char| c.is_alphabetic() || c == \'_\'),',
+    '        take_while(|c: char| c.is_alphanumeric() || c == \'_\'),',
+    '    ));',
+    '    verify(id_parser, |s: &str| !RESERVED.contains(&s))(input)',
+    '}',
+  ],
+  program: [
+    '// Enum local: uma declaração do arquivo é tipo ou função. Fora daqui só existe UncheckedProgram.',
+    'enum Decl {',
+    '    // Caso produzido por adt_decl (seção 3), quando a linha começa com type.',
+    '    Adt(AdtDecl),',
+    '    // Caso produzido por fun_decl, quando a linha é uma função (void main, int add, ...).',
+    '    Fun(UncheckedFunDecl),',
+    '}',
+    '',
+    '// Lê uma declaração (unidade da gramática, até um ";") no ponto atual da string.',
+    'fn decl(input: &str) -> IResult<&str, Decl> {',
+    '    // Tenta adt_decl e envelopa em Decl::Adt; se falhar, tenta fun_decl e envelopa em Decl::Fun.',
+    '    alt((map(adt_decl, Decl::Adt), map(fun_decl, Decl::Fun)))(input)',
+    '}',
+    '',
+    '// Ponto de entrada do parser: o arquivo inteiro vira UncheckedProgram.',
+    'pub fn program(input: &str) -> IResult<&str, UncheckedProgram> {',
+    '    // Converte a lista de Decl no struct Program { types, functions }.',
+    '    map(',
+    '        // Repete decl (com espaços no meio) e come o newline/espaços do fim do arquivo.',
+    '        terminated(many0(preceded(multispace0, decl)), multispace0),',
+    '        // Closure (lambda func): recebe o Vec<Decl> que o many0 montou.',
+    '        |decls| {',
+    '            // Vetor de ADTs, na ordem em que apareceram no fonte.',
+    '            let mut types = Vec::new();',
+    '            // Vetor de funções, na ordem em que apareceram no fonte.',
+    '            let mut functions = Vec::new();',
+    '            // Percorre cada declaração já parseada.',
+    '            for d in decls {',
+    '                // Encaminha o nó para o vetor certo.',
+    '                match d {',
+    '                    // type ... ;  →  program.types',
+    '                    Decl::Adt(a) => types.push(a),',
+    '                    // int f() { }  →  program.functions',
+    '                    Decl::Fun(f) => functions.push(f),',
+    '                }',
+    '            }',
+    '            // AST de topo: os dois vetores.',
+    '            Program { types, functions }',
+    '        },',
+    '    )(input)',
+    '}',
+  ],
+  adt: [
+    '// Lê "type Nome = Variante | Variante(...);" e monta um AdtDecl.',
+    'pub fn adt_decl(input: &str) -> IResult<&str, AdtDecl> {',
+    '',
+    '    // Pula espaços e exige a palavra exata "type". O _ descarta o texto "type".',
+    '    let (rest, _) = preceded(multispace0, tag("type"))(input)?; // ? faz parar se falhar',
+    '',
+    '    // Exige pelo menos um espaço e lê o nome do ADT (Shape). typeColor falha aqui.',
+    '    // identifier: letra ou _, depois letras/dígitos/_, desde que não esteja em RESERVED',
+    '    let (rest, name) = preceded(multispace1, identifier)(rest)?;',
+    '',
+    '    // Pula espaços e exige o \'=\'.',
+    '    let (rest, _) = preceded(multispace0, char(\'=\'))(rest)?;',
+    '    // verify: depois de parsear a lista, falha se has_unique_names for falso (A | A(int)).',
+    '    let (rest, variants) = verify(',
+    '        // Um ou mais variant separados por \'|\'. Zero variantes (type Vazio = ;) falha.',
+    '        separated_list1(preceded(multispace0, char(\'|\')), variant),',
+    '        // Teste: cada nome de variante aparece uma vez só.',
+    '        has_unique_names,',
+    '    )(rest)?;',
+    '    // Pula espaços e exige o \';\' no fim da declaração.',
+    '    let (rest, _) = preceded(multispace0, char(\';\'))(rest)?;',
+    '    // Sucesso: o nó AdtDecl (nome copiado para String + a lista de variantes).',
+    '    Ok((rest, AdtDecl { name: name.to_string(), variants }))',
+    '}',
+  ],
+  variant: [
+    '// Lê um construtor da declaração: Red ou Rectangle(int, int).',
+    'pub fn variant(input: &str) -> IResult<&str, VariantDecl> {',
+    '    // Pula espaços e lê o nome. Sem filtro de maiúscula (red também passaria).',
+    '    let (rest, name) = preceded(multispace0, identifier)(input)?;',
+    '    // opt: payload entre () é opcional. Sem \'(\' (caso Red) → None, não é erro.',
+    '    let (rest, fields) = opt(delimited(',
+    '        // Abre o payload: \'(\'.',
+    '        preceded(multispace0, char(\'(\')),',
+    '        // Zero ou mais type_name separados por vírgula. Não usa param (sem nome de campo).',
+    '        separated_list0(preceded(multispace0, char(\',\')), type_name),',
+    '        // Fecha o payload: \')\'.',
+    '        preceded(multispace0, char(\')\')),',
+    '    ))(rest)?;',
+    '    // Sucesso: VariantDecl. None (sem parênteses) vira lista vazia — Red e Circle() ficam iguais.',
+    '    Ok((rest, VariantDecl {',
+    '        // Copia o &str do nome para uma String dona.',
+    '        name: name.to_string(),',
+    '        // Some(lista) fica a lista; None vira vec![].',
+    '        fields: fields.unwrap_or_default(),',
+    '    }))',
+    '}',
+  ],
+  cli: [
+    '// ANTES — Ok((_, prog)) descarta o resto não consumido',
+    'let unchecked = match program(&source) {',
+    '    Ok((_, prog)) => prog,   // o _ joga o resto fora',
+    '    Err(e) => { /* Parse error */ }',
+    '};',
+    '',
+    '// AGORA — all_consuming: se sobrar texto, é erro',
+    'let unchecked = match all_consuming(program)(&source) {',
+    '    Ok((_, prog)) => prog,',
+    '    Err(e) => { /* Parse error */ }',
+    '};',
+  ],
+};
+
+const MIX = "type Color = Red | Green | Blue;\nvoid main() {}";
+const SHAPE = "type Shape = Circle(int) | Rectangle(int, int);";
+const LIXO = "void main() {}\ndef foo(";
+const VAZIO = "type Vazio = ;";
+const DUP = "type Dup = A | A(int);";
+
+const STEPS = [
+  {
+    kind: "cover",
+    section: "capa",
+    title: "Implementação de Tipos Algébricos e Pattern Matching em miniC",
+    kicker: "IF688 · MiniC",
+    members: [
+      "Nome do integrante 1",
+      "Nome do integrante 2",
+      "Nome do integrante 3",
+      "Nome do integrante 4",
+    ],
+  },
+  {
+    kind: "syntax",
+    section: "sintaxe",
+    title: "A sintaxe que definimos",
+    cards: [
+      {
+        n: "type",
+        title: "Declaração de tipo",
+        code: "type Color = Red | Green | Blue;\ntype Shape = Circle(int) | Rectangle(int, int);",
+        meaning: "Soma de variantes. Payload só tipos, na ordem — sem nomes de campo. Termina com ;",
+      },
+      {
+        n: "construct",
+        title: "Construtor — monta um valor",
+        code: "Color c = Red;\nShape s = Circle(3);",
+        meaning: "O lado direito cria o valor. Red não tem campo; Circle leva o int na ordem. Vai para uma variável do tipo.",
+      },
+      {
+        n: "match",
+        title: "Expressão match",
+        code: "match (s) {\n  Circle(r) => r * r;\n  Rectangle(w, h) => w * h;\n}",
+        meaning: "Parênteses no scrutinee são obrigatórios. Cada braço termina com ; — o mesmo token dos statements.",
+      },
+      {
+        n: "pattern",
+        title: "Padrão — desmonta o valor",
+        code: "int area(Shape s) {\n  return match (s) {\n    Circle(r) => r * r;  // r pega o int\n    _         => 0;      // qualquer outro\n  };\n}",
+        meaning: "A função é area. match é a expressão. Circle(r) liga o campo a r; _ descarta o valor.",
+      },
+    ],
+    rules: [
+      "payload posicional — Circle(int), não Circle { r: int }",
+      "match (e) — parênteses obrigatórios",
+      "maiúscula = construtor · minúscula = binding",
+      "type e match são palavra-chave",
+    ],
+  },
+  {
+    kind: "title",
+    section: "abertura",
+    title: "Pessoa 2 — parser de type",
+    note: "<p>Commit <code>35fd6bb</code>. O parser passa a ler <code>type Nome = ...;</code> e a exigir o arquivo inteiro.</p><p>Seta direita avança um passo: o destaque no snippet e o bloco amarelo no MiniC andam juntos.</p>",
+  },
+  {
+    kind: "contrib",
+    section: "contribuição",
+    title: "O que a Pessoa 2 entregou",
+    cards: [
+      {
+        n: "01",
+        title: "O MiniC passou a aceitar tipos algébricos no fonte",
+        before: "arquivo = só funções",
+        after: "type Color = Red | Green | Blue;",
+        meaning: "Quem escreve MiniC declara ADTs. O parser monta o AdtDecl — a Pessoa 1 só tinha o molde na AST, sempre vazio.",
+      },
+      {
+        n: "02",
+        title: "Tipo e função convivem no mesmo programa",
+        before: "type ...  →  o parse parava",
+        after: "type Shape = Circle(int) | ...;\nvoid main() { }",
+        meaning: "Um .minic mistura declarações de tipo e funções, na ordem em que aparecem no arquivo.",
+      },
+      {
+        n: "03",
+        title: "type e match viraram palavra-chave",
+        before: "int type = 1;   // era um nome",
+        after: "int type = 1;   // agora é erro",
+        meaning: "Não se nomeia mais variável, parâmetro ou função de type ou match. A declaração usa a palavra reservada.",
+      },
+      {
+        n: "04",
+        title: "O arquivo tem que ser lido até o fim",
+        before: "void main() {}\ndef foo(     →  aceito",
+        after: "o mesmo arquivo  →  Parse error",
+        meaning: "Lixo depois do programa deixa de ser ignorado. A CLI recusa em vez de seguir para o type checker.",
+      },
+    ],
+  },
+  {
+    kind: "title",
+    section: "escopo",
+    title: "O que este commit não faz",
+    note: "<ul><li><code>Expr::Match</code> — <code>match (s) { Circle(r) => ... }</code> é da Pessoa 3.</li><li><code>Expr::Construct</code> — <code>Circle(3)</code> / <code>print(Red)</code> como valor é da Pessoa 4.</li><li>A palavra <code>match</code> entra em <code>RESERVED</code> aqui; nenhuma regra lê um <code>match (...) { ... }</code>.</li><li><code>type Color = Red | Green;</code> <b>é</b> deste commit.</li></ul>",
+  },
+
+  /* —— 1. RESERVED —— */
+  {
+    section: "RESERVED",
+    title: "identifier + lista RESERVED",
+    snippet: "ident",
+    lines: [0, 1, 2],
+    source: "x",
+    consumed: "",
+    cursor: "",
+    rest: "x",
+    ast: "",
+    note: "type e match passaram a estar na lista. identifier rejeita o que estiver aqui.",
+    outcome: "ok",
+  },
+  {
+    section: "RESERVED",
+    title: "identifier casa um nome comum",
+    snippet: "ident",
+    lines: [4, 5, 6, 7, 8, 9],
+    source: "x",
+    consumed: "",
+    cursor: "x",
+    rest: "",
+    ast: "Ok((\"\", \"x\"))",
+    note: "x não está em RESERVED. verify deixa passar.",
+    outcome: "ok",
+  },
+  {
+    section: "RESERVED",
+    title: "type deixa de ser identificador",
+    snippet: "ident",
+    lines: [1, 9],
+    source: "int type = 1;",
+    consumed: "int ",
+    cursor: "type",
+    rest: " = 1;",
+    ast: "Err — identifier(\"type\") falha",
+    note: "Antes isto era uma variável chamada type. Agora type está em RESERVED. A declaração type Color = ... usa tag(\"type\"), não identifier.",
+    outcome: "fail",
+  },
+  {
+    section: "RESERVED",
+    title: "Red continua identificador",
+    snippet: "ident",
+    lines: [1, 9],
+    source: "Red",
+    consumed: "",
+    cursor: "Red",
+    rest: "",
+    ast: "Ok((\"\", \"Red\"))",
+    note: "Some, None, Red não são reservadas. São nomes comuns. A maiúscula = construtor é da Pessoa 4.",
+    outcome: "ok",
+  },
+  {
+    section: "RESERVED",
+    title: "a palavra type na declaração não passa por identifier",
+    snippet: "ident",
+    lines: [1],
+    source: "type Color = Red | Green;",
+    consumed: "",
+    cursor: "type",
+    rest: " Color = Red | Green;",
+    ast: "tag(\"type\") — não é identifier",
+    note: "adt_decl reconhece type com tag, texto fixo. A lista RESERVED só impede nomear variável/função de type ou match.",
+    outcome: "ok",
+  },
+
+  /* —— 2. program —— */
+  {
+    section: "program",
+    title: "ponto de entrada: program",
+    snippet: "program",
+    lines: [14, 15, 16, 17, 19],
+    source: MIX,
+    consumed: "",
+    cursor: "",
+    rest: MIX,
+    ast: "",
+    note: "Antes era many0(fun_decl). Agora many0(decl): tipo ou função.",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "decl tenta adt_decl primeiro",
+    snippet: "program",
+    lines: [8, 9, 10, 11],
+    source: MIX,
+    consumed: "",
+    cursor: "type Color = Red | Green | Blue;",
+    rest: "\nvoid main() {}",
+    ast: "alt: adt_decl casa (começa com type)",
+    note: "alt tenta a esquerda. Função começaria com int/void/... — sem ambiguidade.",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "envelopa em Decl::Adt",
+    snippet: "program",
+    lines: [2, 3, 11],
+    source: MIX,
+    consumed: "type Color = Red | Green | Blue;",
+    cursor: "",
+    rest: "\nvoid main() {}",
+    ast: "Decl::Adt(AdtDecl { name: \"Color\", variants: [Red, Green, Blue] })",
+    note: "map(adt_decl, Decl::Adt) coloca o nó no caso do enum local. Ainda não é Program.",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "segunda decl: fun_decl",
+    snippet: "program",
+    lines: [4, 5, 10, 11],
+    source: MIX,
+    consumed: "type Color = Red | Green | Blue;",
+    cursor: "\nvoid main() {}",
+    rest: "",
+    ast: "adt_decl falha (não começa com type) → fun_decl casa",
+    note: "preceded(multispace0, decl) come o newline entre as duas declarações.",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "envelopa em Decl::Fun",
+    snippet: "program",
+    lines: [5, 11],
+    source: MIX,
+    consumed: MIX,
+    cursor: "",
+    rest: "",
+    ast: "Vec<Decl> = [Adt(Color), Fun(main)]",
+    note: "many0 para: não há mais decl. A lista vai para a closure.",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "for separa nos dois vetores",
+    snippet: "program",
+    lines: [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33],
+    source: MIX,
+    consumed: MIX,
+    cursor: "",
+    rest: "",
+    ast: "types ← Color\nfunctions ← main",
+    note: "Um passe no arquivo. Ordem relativa dentro de cada lista = ordem do fonte.",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "Program { types, functions }",
+    snippet: "program",
+    lines: [36, 37],
+    source: MIX,
+    consumed: MIX,
+    cursor: "",
+    rest: "\"\"",
+    ast: "UncheckedProgram {\n  types: [Color],\n  functions: [main]\n}",
+    note: "AST já parseada, ainda sem checagem de tipos (Ty = ()).",
+    outcome: "ok",
+  },
+  {
+    section: "program",
+    title: "many0 para no lixo — e isso ainda é Ok",
+    snippet: "program",
+    lines: [18, 19],
+    source: LIXO,
+    consumed: "void main() {}\n",
+    cursor: "def foo(",
+    rest: "def foo(",
+    ast: "Ok((\"def foo(\", Program { functions: [main] }))",
+    note: "decl falha em def. many0 devolve o que já leu, com sucesso. O resto fica — problema da CLI (all_consuming).",
+    outcome: "fail",
+  },
+
+  /* —— 3. adt_decl —— */
+  {
+    section: "adt_decl",
+    title: "decl chama adt_decl quando vê type",
+    snippet: "adt",
+    lines: [0, 1],
+    source: SHAPE,
+    consumed: "",
+    cursor: "",
+    rest: SHAPE,
+    ast: "",
+    note: "variant só roda depois, de dentro desta função.",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "tag(\"type\")",
+    snippet: "adt",
+    lines: [3, 4],
+    source: SHAPE,
+    consumed: "",
+    cursor: "type",
+    rest: " Shape = Circle(int) | Rectangle(int, int);",
+    ast: "_ descarta a string \"type\"",
+    note: "? : se não for exatamente type, a função inteira para.",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "identifier lê o nome do ADT",
+    snippet: "adt",
+    lines: [6, 7, 8],
+    source: SHAPE,
+    consumed: "type",
+    cursor: " Shape",
+    rest: " = Circle(int) | Rectangle(int, int);",
+    ast: "name = \"Shape\"",
+    note: "multispace1 exige espaço. typeColor falharia aqui.",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "char('=')",
+    snippet: "adt",
+    lines: [10, 11],
+    source: SHAPE,
+    consumed: "type Shape",
+    cursor: " =",
+    rest: " Circle(int) | Rectangle(int, int);",
+    ast: "name = \"Shape\"",
+    note: "",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "separated_list1 chama variant — 1ª",
+    snippet: "adt",
+    lines: [12, 13, 14, 15],
+    source: SHAPE,
+    consumed: "type Shape =",
+    cursor: " Circle(int)",
+    rest: " | Rectangle(int, int);",
+    ast: "VariantDecl { name: \"Circle\", fields: [Int] }",
+    note: "separated_list1 exige pelo menos uma variante. Daqui salta para a função variant.",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "separated_list1 chama variant — 2ª",
+    snippet: "adt",
+    lines: [14, 15],
+    source: SHAPE,
+    consumed: "type Shape = Circle(int)",
+    cursor: " | Rectangle(int, int)",
+    rest: ";",
+    ast: "variants = [Circle(int), Rectangle(int, int)]",
+    note: "O separador é |.",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "verify: nomes únicos",
+    snippet: "adt",
+    lines: [12, 16, 17, 18],
+    source: SHAPE,
+    consumed: "type Shape = Circle(int) | Rectangle(int, int)",
+    cursor: "",
+    rest: ";",
+    ast: "has_unique_names → true",
+    note: "A lista já foi lida. O teste extra rejeitaria type Dup = A | A(int);",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "char(';') e Ok(AdtDecl)",
+    snippet: "adt",
+    lines: [19, 20, 21, 22],
+    source: SHAPE,
+    consumed: "type Shape = Circle(int) | Rectangle(int, int)",
+    cursor: ";",
+    rest: "",
+    ast: "AdtDecl {\n  name: \"Shape\",\n  variants: [Circle(int), Rectangle(int, int)]\n}",
+    note: "",
+    outcome: "ok",
+  },
+  {
+    section: "adt_decl",
+    title: "falha: nenhuma variante",
+    snippet: "adt",
+    lines: [14, 15],
+    source: VAZIO,
+    consumed: "type Vazio = ",
+    cursor: ";",
+    rest: ";",
+    ast: "Err — separated_list1 precisa de ≥1 variant",
+    note: "Entre = e ; não há construtor. type Vazio = ; é rejeitado aqui, não no type checker.",
+    outcome: "fail",
+  },
+  {
+    section: "adt_decl",
+    title: "falha: nome de variante repetido",
+    snippet: "adt",
+    lines: [12, 16, 17, 18],
+    source: DUP,
+    consumed: "type Dup = A | A(int)",
+    cursor: "",
+    rest: ";",
+    ast: "Err — has_unique_names = false",
+    note: "verify transforma o predicado em erro de parse. A | A(int) morre aqui.",
+    outcome: "fail",
+  },
+
+  /* —— 4. variant —— */
+  {
+    section: "variant",
+    title: "chamada por adt_decl depois do =",
+    snippet: "variant",
+    lines: [0, 1],
+    source: "Red",
+    consumed: "",
+    cursor: "",
+    rest: "Red",
+    ast: "",
+    note: "Red é só um nome de exemplo, não palavra-chave. Lê um construtor da declaração.",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Red: lê o nome",
+    snippet: "variant",
+    lines: [2, 3],
+    source: "Red",
+    consumed: "",
+    cursor: "Red",
+    rest: "",
+    ast: "name = \"Red\"",
+    note: "Sem filtro de maiúscula. red também passaria.",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Red: opt não vê '('",
+    snippet: "variant",
+    lines: [4, 5, 12],
+    source: "Red",
+    consumed: "Red",
+    cursor: "",
+    rest: "",
+    ast: "fields = None  (não é erro)",
+    note: "opt: sem parênteses → None. A função segue.",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Red: fields vazio",
+    snippet: "variant",
+    lines: [13, 14, 15, 16, 17, 18],
+    source: "Red",
+    consumed: "Red",
+    cursor: "",
+    rest: "",
+    ast: "VariantDecl { name: \"Red\", fields: [] }",
+    note: "unwrap_or_default: None vira vec![]. Circle() daria a mesma AST.",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Rectangle: nome",
+    snippet: "variant",
+    lines: [2, 3],
+    source: "Rectangle(int, int)",
+    consumed: "",
+    cursor: "Rectangle",
+    rest: "(int, int)",
+    ast: "name = \"Rectangle\"",
+    note: "",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Rectangle: abre '('",
+    snippet: "variant",
+    lines: [4, 5, 6, 7],
+    source: "Rectangle(int, int)",
+    consumed: "Rectangle",
+    cursor: "(",
+    rest: "int, int)",
+    ast: "opt entra no delimited",
+    note: "",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Rectangle: type_name, type_name",
+    snippet: "variant",
+    lines: [8, 9],
+    source: "Rectangle(int, int)",
+    consumed: "Rectangle(",
+    cursor: "int, int",
+    rest: ")",
+    ast: "fields = [Type::Int, Type::Int]",
+    note: "Reusa type_name de functions.rs. Não é param: não há nome de campo. Circle(int,) falharia (vírgula no fim).",
+    outcome: "ok",
+  },
+  {
+    section: "variant",
+    title: "Rectangle: fecha e monta o nó",
+    snippet: "variant",
+    lines: [10, 11, 12, 13, 14, 15, 16, 17, 18],
+    source: "Rectangle(int, int)",
+    consumed: "Rectangle(int, int",
+    cursor: ")",
+    rest: "",
+    ast: "VariantDecl { name: \"Rectangle\", fields: [Int, Int] }",
+    note: "",
+    outcome: "ok",
+  },
+
+  /* —— 5. CLI —— */
+  {
+    section: "CLI",
+    title: "antes: o resto era jogado fora",
+    snippet: "cli",
+    lines: [0, 1, 2],
+    source: LIXO,
+    consumed: "void main() {}\n",
+    cursor: "def foo(",
+    rest: "def foo(",
+    ast: "Ok((_, prog)) — o _ descarta def foo(",
+    note: "program teve sucesso com o main. A CLI seguia para o type checker (\"falta main\" só se a lista viesse vazia).",
+    outcome: "fail",
+  },
+  {
+    section: "CLI",
+    title: "agora: all_consuming",
+    snippet: "cli",
+    lines: [6, 7, 8, 9],
+    source: LIXO,
+    consumed: "void main() {}\n",
+    cursor: "def foo(",
+    rest: "def foo(",
+    ast: "Parse error",
+    note: "Se sobrar qualquer coisa além de espaço, a CLI para aqui. O type checker não roda.",
+    outcome: "fail",
+  },
+  {
+    kind: "title",
+    section: "fim",
+    title: "O que apresentar",
+    note: "<ul><li><code>RESERVED</code>: type e match viram palavra-chave.</li><li><code>program</code>: mistura type e função, dois vetores.</li><li><code>adt_decl</code> / <code>variant</code>: montam <code>AdtDecl</code> a partir do texto.</li><li><code>all_consuming</code>: lixo no fim do arquivo é Parse error.</li><li>Não parseia <code>match</code> nem <code>Construct</code>.</li></ul>",
+  },
+];
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function highlightCode(src) {
+  const holes = [];
+  let s = src.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])'/g, (m) => {
+    holes.push('<span class="st">' + esc(m) + "</span>");
+    return "\0" + (holes.length - 1) + "\0";
+  });
+  s = esc(s);
+  s = s.replace(/\b(pub|fn|let|mut|enum|struct|match|for|in|const|return|if|else|as)\b/g, '<span class="k">$1</span>');
+  s = s.replace(/\b(IResult|AdtDecl|VariantDecl|Decl|Program|UncheckedProgram|UncheckedFunDecl|String|Vec|Type)\b/g, '<span class="ty">$1</span>');
+  s = s.replace(/\b(preceded|terminated|multispace0|multispace1|tag|char|identifier|adt_decl|fun_decl|variant|verify|separated_list0|separated_list1|opt|delimited|map|alt|many0|all_consuming|program|has_unique_names|type_name|take_while1|take_while|recognize|pair|contains|to_string|unwrap_or_default|push)\b/g, '<span class="fn">$1</span>');
+  s = s.replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+  s = s.replace(/(&amp;|&gt;|&lt;|\?)/g, '<span class="op">$1</span>');
+  s = s.replace(/\0(\d+)\0/g, (_, n) => holes[+n]);
+  return s;
+}
+function paintLine(text) {
+  if (/^\s*\/\//.test(text)) {
+    return '<span class="c">' + esc(text) + "</span>";
+  }
+  const i = text.indexOf("//");
+  if (i >= 0) {
+    return highlightCode(text.slice(0, i)) + '<span class="c">' + esc(text.slice(i)) + "</span>";
+  }
+  return highlightCode(text) || " ";
+}
+function paintMiniC(src) {
+  return String(src).split("\n").map((line) => {
+    const i = line.indexOf("//");
+    if (i >= 0) {
+      return paintMiniCLine(line.slice(0, i)) + '<span class="c">' + esc(line.slice(i)) + "</span>";
+    }
+    return paintMiniCLine(line);
+  }).join("\n");
+}
+function paintMiniCLine(src) {
+  const holes = [];
+  let s = String(src).replace(/"(?:\\.|[^"\\])*"/g, (m) => {
+    holes.push('<span class="st">' + esc(m) + "</span>");
+    return "\0" + (holes.length - 1) + "\0";
+  });
+  s = esc(s);
+  s = s.replace(/\b(type|match|void|int|return|bool|float|str)\b/g, '<span class="k">$1</span>');
+  s = s.replace(/\b([A-Z][A-Za-z0-9]*)\b/g, '<span class="ty">$1</span>');
+  s = s.replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+  s = s.replace(/\0(\d+)\0/g, (_, n) => holes[+n]);
+  return s;
+}
+
+let i = 0;
+
+function render() {
+  const s = STEPS[i];
+  const n = STEPS.length;
+  document.getElementById("title").textContent = s.title;
+  document.getElementById("section").textContent = s.section;
+  const out = document.getElementById("outcome");
+  const talk = s.kind === "title" || s.kind === "contrib" || s.kind === "cover" || s.kind === "syntax";
+  out.textContent = talk ? "fala" : (s.outcome === "fail" ? "falha" : "sucesso");
+  out.className = "pill " + (talk ? "talk" : s.outcome === "fail" ? "fail" : "ok");
+  document.getElementById("counter").textContent = (i + 1) + " / " + n;
+  document.getElementById("fill").style.width = ((i / (n - 1)) * 100) + "%";
+  document.body.classList.toggle("title-mode", talk);
+  document.body.classList.toggle("cover-mode", s.kind === "cover");
+
+  const body = document.getElementById("code-body");
+  if (s.kind === "cover") {
+    document.getElementById("code-h").textContent = "";
+    body.innerHTML =
+      '<div class="cover">' +
+        '<div class="kicker">' + esc(s.kicker) + "</div>" +
+        "<h2>" + esc(s.title) + "</h2>" +
+        '<div class="members">' +
+          s.members.map((m) => '<div class="member">' + esc(m) + "</div>").join("") +
+        "</div>" +
+      "</div>";
+    return;
+  }
+  if (s.kind === "syntax") {
+    document.getElementById("code-h").textContent = "docs/12 — gramática fechada";
+    body.innerHTML =
+      '<div class="syntax">' +
+        s.cards.map((c) =>
+          '<article class="card">' +
+            '<div class="num">' + esc(c.n) + "</div>" +
+            "<h2>" + esc(c.title) + "</h2>" +
+            '<pre class="syn-code">' + paintMiniC(c.code) + "</pre>" +
+            "<p>" + esc(c.meaning) + "</p>" +
+          "</article>"
+        ).join("") +
+        '<div class="rules">' +
+          s.rules.map((r) => '<span class="rule">' + esc(r) + "</span>").join("") +
+        "</div>" +
+      "</div>";
+    return;
+  }
+  if (s.kind === "title") {
+    document.getElementById("code-h").textContent = s.section;
+    body.innerHTML = '<div class="talk note">' + s.note + "</div>";
+    return;
+  }
+  if (s.kind === "contrib") {
+    document.getElementById("code-h").textContent = "antes do código";
+    body.innerHTML = '<div class="contrib">' + s.cards.map((c) =>
+      '<article class="card">' +
+        '<div class="num">' + esc(c.n) + "  contribuição</div>" +
+        "<h2>" + esc(c.title) + "</h2>" +
+        '<div class="io">' +
+          '<div class="before"><span class="lab">antes</span>' + esc(c.before) + "</div>" +
+          '<div class="after"><span class="lab">depois</span>' + esc(c.after) + "</div>" +
+        "</div>" +
+        "<p>" + esc(c.meaning) + "</p>" +
+      "</article>"
+    ).join("") + "</div>";
+    return;
+  }
+
+  document.getElementById("code-h").textContent = "snippet · " + s.snippet;
+  const lines = SNIPPETS[s.snippet];
+  const active = new Set(s.lines || []);
+  body.innerHTML = '<pre class="snippet">' + lines.map((ln, idx) => {
+    return '<span class="ln' + (active.has(idx) ? " active" : "") + '">' + paintLine(ln) + "</span>";
+  }).join("") + "</pre>";
+
+  const tape = document.getElementById("tape");
+  const src = s.source || "";
+  const a = (s.consumed || "").length;
+  const b = a + (s.cursor || "").length;
+  tape.className = "tape" + (s.outcome === "fail" ? " fail-tape" : "");
+  tape.innerHTML =
+    '<span class="done">' + esc(src.slice(0, a)) + "</span>" +
+    (b > a ? '<span class="cur">' + esc(src.slice(a, b)) + "</span>" : "") +
+    '<span class="todo">' + esc(src.slice(b)) + "</span>";
+
+  const restShow = s.rest === "" ? '""' : JSON.stringify(s.rest).replace(/^"|"$/g, (m, off, str) => off === 0 ? "" : "");
+  document.getElementById("rest").textContent = s.rest === "" ? '""' : s.rest.replace(/\n/g, "\\n");
+  document.getElementById("ast").textContent = s.ast || "—";
+  document.getElementById("ast-box").className = "box ast" + (s.outcome === "fail" ? " err" : "");
+  const restBox = document.getElementById("rest-box");
+  restBox.querySelector("b").textContent = s.note ? "o que está acontecendo" : "rest";
+  if (s.note) {
+    restBox.querySelector("b").textContent = "rest";
+  }
+  document.getElementById("rest").textContent = s.rest === "" ? '""' : String(s.rest).replace(/\n/g, "\\n");
+
+  let extra = document.getElementById("note-box");
+  if (s.note) {
+    if (!extra) {
+      extra = document.createElement("div");
+      extra.id = "note-box";
+      extra.className = "box";
+      extra.innerHTML = "<b>nota</b><div id='note'></div>";
+      document.querySelector(".meta").appendChild(extra);
+    }
+    extra.style.display = "";
+    extra.querySelector("#note").textContent = s.note;
+  } else if (extra) extra.style.display = "none";
+
+  const activeEl = body.querySelector(".ln.active");
+  if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
+}
+
+function go(d) {
+  i = Math.max(0, Math.min(STEPS.length - 1, i + d));
+  render();
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(1); }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); }
+  if (e.key === "Home") { e.preventDefault(); i = 0; render(); }
+  if (e.key === "End") { e.preventDefault(); i = STEPS.length - 1; render(); }
+});
+document.body.addEventListener("click", (e) => {
+  if (e.target.closest("header")) return;
+  go(1);
+});
+render();
+</script>
+</body>
+</html>

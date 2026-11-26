@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MiniC — Entrega 3 — TAC para ADTs e match</title>
+<style>
+  @page { size: 960px 540px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0d0e11; }
+  body { font-family: "Segoe UI", "Fira Sans", Arial, sans-serif; color: #e8e8e8; }
+  .slide { width: 960px; height: 540px; position: relative; overflow: hidden; background: #15171c;
+           page-break-after: always; break-after: page; margin: 0 auto; }
+  .title { height: 46px; background: #1b1e24; border-bottom: 1px solid #2a2e36; display: flex;
+           align-items: center; justify-content: center; font-size: 21px; font-weight: 700; }
+  .who { position: absolute; top: 11px; right: 18px; width: 24px; height: 24px; border-radius: 50%;
+         border: 2px solid #4ade80; color: #4ade80; font-weight: 700; font-size: 12px;
+         display: flex; align-items: center; justify-content: center; }
+  .body { position: absolute; top: 58px; left: 20px; right: 20px; bottom: 32px; }
+  .footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; background: #1b1e24;
+            font-size: 8px; color: #7d838c; display: flex; justify-content: space-between;
+            align-items: center; padding: 0 22px; }
+  .card { background: #1f232a; border: 1px solid #2c313a; border-radius: 4px; padding: 12px 14px; }
+  .card h3 { font-size: 15.5px; margin: 3px 0 8px; font-weight: 700; }
+  .card p, .card li { font-size: 12px; color: #b9bec6; line-height: 1.5; margin: 0 0 6px; }
+  .card ul { margin: 0; padding-left: 16px; }
+  .card li { font-size: 12.5px; margin-bottom: 8px; }
+  .kicker { font-size: 8.5px; font-weight: 700; color: #f5c542; letter-spacing: .06em; text-transform: uppercase; }
+  .lbl { font-size: 8px; font-weight: 600; color: #7d838c; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: #f5c542; color: #15171c; font-weight: 700;
+         font-size: 12px; display: inline-flex; align-items: center; justify-content: center; margin-right: 9px; flex: none; }
+  .head { display: flex; align-items: center; margin-bottom: 8px; }
+  .head h3 { margin: 0; }
+  .before { background: #3d1f22; border-color: #5a2a2e; }
+  .before .kicker, .before .lbl { color: #f2a5a5; }
+  .before p { color: #f2c9c9; }
+  .after { background: #173a26; border-color: #23573a; }
+  .after .kicker, .after .lbl { color: #86efac; }
+  .after p { color: #c8f2d6; }
+  .hilite { border-color: #f5c542; box-shadow: inset 0 0 0 1px #f5c542; }
+  .green-card { background: #173a26; border-color: #23573a; }
+  .green-card p { color: #a7f3c4; }
+  .note { background: #1f232a; border: 1px solid #2c313a; border-radius: 4px; padding: 10px 14px; }
+  .note p { font-size: 12.5px; color: #d4d8de; line-height: 1.5; margin: 0 0 4px; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .g4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .grow { flex: 1; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: .95em; color: #f3d98b; white-space: nowrap; }
+  pre.code { background: #121418; border: 1px solid #262a31; border-radius: 4px; padding: 9px 11px;
+             font: 12px/1.5 Consolas, "Courier New", monospace; margin: 0; white-space: pre; color: #d6deeb; overflow: hidden; }
+  pre.small { font-size: 10.4px; line-height: 1.5; }
+  pre.tiny { font-size: 9.2px; line-height: 1.45; }
+  .ln { display: block; padding: 0 4px; margin: 0 -4px; min-height: 1em; }
+  .m-y { background: rgba(245,197,66,.14); box-shadow: inset 3px 0 #f5c542; }
+  .m-g { background: rgba(74,222,128,.12); box-shadow: inset 3px 0 #4ade80; }
+  .m-b { background: rgba(130,170,255,.13); box-shadow: inset 3px 0 #82aaff; }
+  .m-r { background: rgba(242,120,120,.13); box-shadow: inset 3px 0 #f27878; }
+  .k { color: #c792ea; } .t { color: #ffcb6b; } .n { color: #f78c6c; } .s { color: #c3e88d; }
+  .c { color: #697180; font-style: italic; } .f { color: #82aaff; } .p { color: #ffffff; font-weight: 700; }
+  .o { color: #9be7b4; } .a { color: #8b93a1; font-style: italic; }
+  .terminal { background: #121418; border: 1px solid #2c313a; border-radius: 8px; padding: 10px 14px; }
+  .dots { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .dots i:nth-child(1) { background: #ff5f57; } .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
+  .dots span { font-size: 8px; color: #6b7280; margin-left: 8px; font-family: Consolas, monospace; }
+  .terminal pre.code { background: transparent; border: none; padding: 0; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.t th { text-align: left; color: #f5c542; font-size: 8.5px; letter-spacing: .05em; text-transform: uppercase;
+               border-bottom: 1px solid #343a44; padding: 6px 7px; }
+  table.t td { padding: 7px 7px; border-bottom: 1px solid #262a31; color: #cfd4da; vertical-align: top; line-height: 1.4; }
+  .legend { display: flex; gap: 14px; font-size: 9px; color: #b9bec6; align-items: center; }
+  .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .rule { background: #121418; border: 1px solid #3a3420; border-left: 3px solid #f5c542; border-radius: 4px;
+          padding: 10px 12px; font: 10.5px/1.6 Consolas, monospace; color: #e8e8e8; }
+  .rule .lhs { color: #ffcb6b; }
+  /* cover */
+  .cover { background: #15171c; }
+  .cover .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: #f5c542; }
+  .cover .inner { position: absolute; left: 56px; right: 56px; top: 88px; }
+  .cover .kick { color: #f5c542; font-size: 9px; font-weight: 700; }
+  .cover h1 { font-size: 34px; line-height: 1.22; margin: 12px 0 14px; font-weight: 700; }
+  .cover .sub { color: #9aa0a6; font-size: 12px; }
+  .cover .names { display: grid; grid-template-columns: 1fr 1fr; column-gap: 58px; row-gap: 18px; margin-top: 46px; }
+  .cover .names div { font-size: 11px; color: #b9bec6; padding-bottom: 14px; border-bottom: 1px solid #343a44; }
+  .cover .names span { color: #f5c542; font-size: 8px; margin-left: 8px; }
+  /* memory diagram */
+  .mem { display: flex; align-items: center; gap: 0; }
+  .cell { width: 62px; height: 44px; border: 1px solid #3a404a; background: #191c22; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; font: 12px Consolas, monospace; color: #e8e8e8; margin-left: -1px; }
+  .cell .off { font-size: 7px; color: #7d838c; margin-bottom: 2px; font-family: "Segoe UI", sans-serif; }
+  .cell.tag { background: #3b3216; border-color: #f5c542; color: #ffcb6b; position: relative; z-index: 1; }
+  .cell.ptr { color: #82aaff; }
+  .memname { font: 11px Consolas, monospace; color: #ffcb6b; width: 150px; flex: none; }
+  .memrow { display: flex; align-items: center; margin-bottom: 10px; }
+  .arrow { color: #f5c542; font-size: 16px; padding: 0 6px; }
+  /* pipeline */
+  .pipe { display: flex; align-items: center; justify-content: center; gap: 0; }
+  .stage { border: 1.5px solid #f5c542; background: #1b1e24; padding: 9px 14px; font-weight: 700; font-size: 11.5px; border-radius: 2px; }
+  .stage.on { background: #f5c542; color: #15171c; }
+  .stage.dim { border-color: #3a404a; color: #8b93a1; }
+  .art { font: 10px Consolas, monospace; color: #4ade80; padding: 0 6px; }
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .fbox { background: #1f232a; border: 1px solid #2c313a; border-radius: 4px; padding: 7px 10px; font-size: 10px; color: #d4d8de; }
+  .fbox b { color: #ffcb6b; font-weight: 700; }
+  .fbox.y { border-color: #f5c542; }
+  .fbox.g { border-color: #23573a; background: #173a26; }
+  .fdown { text-align: center; color: #f5c542; font-size: 11px; line-height: 14px; }
+  .pill { display: inline-block; font-size: 8px; font-weight: 700; padding: 2px 7px; border-radius: 9px; margin-right: 6px; }
+  .pill.ok { background: #173a26; color: #86efac; } .pill.todo { background: #3d1f22; color: #f2a5a5; } .pill.new { background: #3b3216; color: #ffcb6b; }
+</style>
+</head>
+<body>
+
+<!-- ============================ 1. CAPA ============================ -->
+<section class="slide cover">
+  <div class="bar"></div>
+  <div class="inner">
+    <div class="kick">IF688 · MiniC · Entrega 3</div>
+    <h1>Implementação de Tipos Algébricos e Pattern<br>Matching em miniC</h1>
+    <div class="sub">código de três endereços (TAC) · construtores · match</div>
+    <div class="names">
+      <div>Cleber Lucas Farias de Melo</div>
+      <div>Davi Sorrentino Brilhante</div>
+      <div>Eduardo Mabesoone Melo</div>
+      <div>Lucas Ferreira Alves</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 2. ONDE ESTÁVAMOS ============================ -->
+<section class="slide" data-who="C">
+  <div class="title">Onde estávamos e o que falta</div>
+  <div class="body col">
+    <div class="g3">
+      <div class="card">
+        <div class="kicker">Entrega 1</div>
+        <h3>Parser e AST</h3>
+        <p><code>type</code>, construtores e <code>match</code> entram na gramática. A árvore ganha
+           <code>AdtDecl</code>, <code>Construct</code> e <code>Pattern</code>.</p>
+      </div>
+      <div class="card">
+        <div class="kicker">Entrega 2</div>
+        <h3>Type checker e interpretador</h3>
+        <p><code>match</code> vira statement. O checker garante cobertura exaustiva; o interpretador
+           executa com <code>Value::Adt</code>.</p>
+      </div>
+      <div class="card hilite">
+        <div class="kicker">Entrega 3 — hoje</div>
+        <h3>Gerador de TAC</h3>
+        <p>Construtores e <code>match</code> viram instruções de três endereços: memória, tag e saltos.</p>
+      </div>
+    </div>
+    <div class="card" style="padding:22px 14px;">
+      <div class="lbl" style="text-align:center;margin-bottom:14px;">pipeline do MiniC</div>
+      <div class="pipe">
+        <div class="stage dim">Parser</div><span class="art">→ Program&lt;()&gt; →</span>
+        <div class="stage dim">Type Checker</div><span class="art">→ Program&lt;Type&gt; →</span>
+        <div class="stage on">TAC Gen</div><span class="art">→ TAC →</span>
+        <div class="stage dim">RISC-V / LLVM</div>
+      </div>
+      <div style="text-align:center;margin-top:12px;font-size:9.5px;color:#8b93a1;">
+        (o interpretador continua saindo do <code>Program&lt;Type&gt;</code>; o TAC é o caminho do compilador)
+      </div>
+    </div>
+    <div class="note">
+      <div class="lbl">nota</div>
+      <p>Até a Entrega 2, um programa com ADT só rodava dentro do interpretador. Agora ele também é traduzido
+         para TAC, a representação que vem antes de gerar código de máquina — é o terceiro marco do projeto.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 3. A LINGUAGEM ============================ -->
+<section class="slide" data-who="C">
+  <div class="title">A linguagem que estamos traduzindo</div>
+  <div class="body g2" style="grid-template-columns: 1.05fr 1fr;">
+    <div class="col">
+      <div class="lbl" style="margin:0">fonte minic</div>
+      <pre class="code" data-lang="minic" data-hl="y:1;b:4-7;g:11">
+type Shape = Circle(int) | Rectangle(int, int);
+
+int area(Shape s) {
+  match (s) {
+    Circle(r)       => { return r + r; }
+    Rectangle(w, h) => { return w + h; }
+  }
+  return 0;
+}
+
+void main() { Shape c = Circle(3); }</pre>
+      <div class="g3">
+        <div class="card"><div class="kicker">type</div><p style="margin-top:4px">declara as formas possíveis do valor</p></div>
+        <div class="card"><div class="kicker" style="color:#4ade80">construtor</div><p style="margin-top:4px"><code>Circle(3)</code> monta um valor</p></div>
+        <div class="card"><div class="kicker" style="color:#82aaff">match</div><p style="margin-top:4px">descobre a forma e pega os campos</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card hilite grow" style="display:flex;flex-direction:column;justify-content:center;">
+        <div class="kicker">a pergunta desta entrega</div>
+        <h3 style="font-size:19px;line-height:1.35;margin-top:10px;">Sem interpretador, o que é um <code>Circle(3)</code>?</h3>
+        <h3 style="font-size:19px;line-height:1.35;">E como o <code>match</code> descobre qual variante ele é?</h3>
+        <p style="margin-top:10px;font-size:11px;">No interpretador, a resposta era um objeto Rust (<code>Value::Adt</code>). No TAC não existe
+           objeto: só variáveis, constantes, temporários, memória e saltos.</p>
+      </div>
+      <div class="note">
+        <div class="lbl">resposta curta</div>
+        <p>Um valor ADT vira um bloco de memória com uma <b>tag</b> e os <b>campos</b>. O <code>match</code> vira
+           <b>ler a tag e saltar</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 4. TAC ============================ -->
+<section class="slide" data-who="C">
+  <div class="title">Código de três endereços em um minuto</div>
+  <div class="body g2" style="grid-template-columns: 1.25fr 1fr;">
+    <div class="col">
+      <div class="card">
+        <div class="kicker">definição</div>
+        <p style="font-size:11px;margin-top:5px;">Cada instrução usa <b>no máximo três endereços</b>: um resultado e até dois operandos.
+          Valores intermediários ficam explícitos em <b>temporários</b> novos (<code>temp1</code>, <code>temp2</code>, …).</p>
+      </div>
+      <div class="card grow">
+        <div class="lbl">instruções que existem em src/ir/tac.rs</div>
+        <table class="t">
+          <tr><th>Forma</th><th>Notação</th><th>Uso nesta entrega</th></tr>
+          <tr><td>cópia / binária</td><td><code>x := y</code> · <code>t := a + b</code></td><td>bindings, corpo dos braços</td></tr>
+          <tr><td>salto incondicional</td><td><code>goto L</code></td><td>fim do braço</td></tr>
+          <tr><td>salto relacional</td><td><code>if a != b goto L</code></td><td>testar a tag</td></tr>
+          <tr><td>chamada</td><td><code>param a</code> · <code>t := call f, n</code></td><td>alocar memória</td></tr>
+          <tr><td>escrita indexada</td><td><code>x[i] := y</code></td><td>gravar tag e campos</td></tr>
+          <tr><td>leitura indexada</td><td><code>x := y[i]</code></td><td>ler tag e campos</td></tr>
+          <tr><td>rótulo / retorno</td><td><code>L:</code> · <code>return a</code></td><td>braços, return no braço</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="kicker">endereços</div>
+        <p style="margin-top:5px">variável (<code>s</code>), constante (<code>8</code>) ou temporário (<code>temp1</code>). Cada um carrega o seu tipo MiniC.</p>
+      </div>
+      <div class="lbl" style="margin:0">exemplo dos slides do professor</div>
+      <pre class="code" data-lang="minic">x = (a + b) + c;</pre>
+      <pre class="code" data-lang="tac">
+t1 := a + b
+t2 := t1 + c
+x  := t2</pre>
+      <div class="note grow">
+        <div class="lbl">nota</div>
+        <p>Não há tipos compostos nem objetos no TAC. Por isso ADT e <code>match</code> precisam ser
+           <b>reescritos</b> com essas peças simples.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 5. O GERADOR QUE RECEBEMOS ============================ -->
+<section class="slide" data-who="C">
+  <div class="title">O gerador que recebemos (src/codegen/tac_code_gen.rs)</div>
+  <div class="body g2" style="grid-template-columns: 1fr 1.1fr;">
+    <div class="g2" style="gap:12px;">
+      <div class="card after">
+        <div class="kicker">já traduzia</div>
+        <ul style="margin-top:6px;">
+          <li>atribuição <code>x = e</code></li><li>bloco <code>{ … }</code></li><li><code>if</code> com <code>else</code></li>
+          <li>chamada como statement</li><li><code>+</code></li><li><code>&amp;&amp;</code>, <code>||</code>, <code>!</code></li>
+        </ul>
+      </div>
+      <div class="card before">
+        <div class="kicker">caía em todo!()</div>
+        <ul style="margin-top:6px;">
+          <li><code>Decl</code>, <code>Return</code></li><li><code>while</code>, <code>if</code> sem else</li>
+          <li><code>-</code> <code>*</code> <code>/</code></li><li>chamada em expressão, arrays</li>
+          <li><b style="color:#fff">Construct</b></li><li><b style="color:#fff">Match</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="head"><span class="num">1</span><h3>Só a main era traduzida</h3></div>
+        <p><code>translate_program</code> procurava a <code>main</code> e ignorava as outras funções — justamente onde
+           ficam os <code>match</code> (<code>area</code>, <code>sum</code>…).</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">2</span><h3>O teste do professor falhava</h3></div>
+        <p>O teste e os slides de TAC usam um rótulo só para o caso falso, com operador negado.
+           O código ainda usava dois rótulos.</p>
+      </div>
+      <div class="terminal grow">
+        <div class="dots"><i></i><i></i><i></i><span>terminal</span></div>
+        <pre class="code" data-lang="sh">
+$ cargo test --test tac_gen
+test test_if_else_with_relational_condition ... FAILED
+assertion `left == right` failed</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 6. ESCOPO ============================ -->
+<section class="slide" data-who="C">
+  <div class="title">O que a Entrega 3 faz</div>
+  <div class="body col">
+    <div class="g4" style="flex:1;">
+      <div class="card hilite">
+        <div class="kicker">01 · novo</div><h3>Construtores</h3>
+        <p><code>Circle(3)</code> vira alocação de memória + gravação da tag + gravação dos campos.</p>
+        <p style="color:#8b93a1;">Davi</p>
+      </div>
+      <div class="card hilite">
+        <div class="kicker">02 · novo</div><h3>match</h3>
+        <p>Cada braço vira testes de tag com um rótulo de falha; o corpo termina com <code>goto</code> para o fim.</p>
+        <p style="color:#8b93a1;">Eduardo</p>
+      </div>
+      <div class="card">
+        <div class="kicker">03 · habilitadores</div><h3>Decl, Return, funções</h3>
+        <p>O mínimo do gerador base para um programa com ADT ser traduzível de ponta a ponta.</p>
+        <p style="color:#8b93a1;">Lucas</p>
+      </div>
+      <div class="card">
+        <div class="kicker">04 · correção + CLI</div><h3>trCond e --tac</h3>
+        <p>Condições seguem as regras dos slides do professor; o TAC fica visível pelo CLI.</p>
+        <p style="color:#8b93a1;">Lucas</p>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="note">
+        <div class="lbl">critério de escopo</div>
+        <p>Implementamos só o que tipos algébricos e pattern matching precisam. O que o MiniC base já não
+           suportava no TAC continua como estava.</p>
+      </div>
+      <div class="note">
+        <div class="lbl">continua com todo!()</div>
+        <p><code>while</code>, <code>if</code> sem else, <code>-</code> <code>*</code> <code>/</code>, chamada dentro
+           de expressão, relacionais como valor e arrays.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 7. MEMÓRIA ============================ -->
+<section class="slide" data-who="D">
+  <div class="title">Como um valor ADT existe na memória</div>
+  <div class="body g2" style="grid-template-columns: 1.35fr 1fr;">
+    <div class="card" style="padding:16px 18px;">
+      <div class="lbl" style="margin-bottom:14px;">layout: palavras de 8 bytes · tag no deslocamento 0 · campo i em 8·(i+1)</div>
+      <div class="memrow"><div class="memname">Circle(3)</div>
+        <div class="mem"><div class="cell tag"><span class="off">0 · tag</span>0</div><div class="cell"><span class="off">8</span>3</div></div></div>
+      <div class="memrow"><div class="memname">Rectangle(2, 5)</div>
+        <div class="mem"><div class="cell tag"><span class="off">0 · tag</span>1</div><div class="cell"><span class="off">8</span>2</div><div class="cell"><span class="off">16</span>5</div></div></div>
+      <div class="memrow"><div class="memname">None</div>
+        <div class="mem"><div class="cell tag"><span class="off">0 · tag</span>1</div></div></div>
+      <div class="lbl" style="margin:16px 0 10px;">valor recursivo: Cons(1, Cons(2, Nil))</div>
+      <div class="memrow" style="flex-wrap:nowrap;">
+        <div class="mem"><div class="cell tag"><span class="off">0</span>0</div><div class="cell"><span class="off">8</span>1</div><div class="cell ptr"><span class="off">16</span>●</div></div>
+        <span class="arrow">→</span>
+        <div class="mem"><div class="cell tag"><span class="off">0</span>0</div><div class="cell"><span class="off">8</span>2</div><div class="cell ptr"><span class="off">16</span>●</div></div>
+        <span class="arrow">→</span>
+        <div class="mem"><div class="cell tag"><span class="off">0</span>1</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="head"><span class="num">1</span><h3>A tag é o índice da variante</h3></div>
+        <p>Na ordem da declaração: <code>Circle</code> = 0, <code>Rectangle</code> = 1. É o que o <code>match</code> vai ler.</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">2</span><h3>Campos logo depois da tag</h3></div>
+        <p>Campo <code>i</code> no deslocamento <code>8·(i+1)</code>, a mesma convenção <code>i * 8</code> do comentário em <code>tac.rs</code>.</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">3</span><h3>Campo ADT guarda o endereço</h3></div>
+        <p>O <code>tail</code> de um <code>Cons</code> aponta para outro bloco. É isso que torna tipos recursivos possíveis.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 8. NENHUMA INSTRUÇÃO NOVA ============================ -->
+<section class="slide" data-who="D">
+  <div class="title">Nenhuma instrução nova no TAC</div>
+  <div class="body col">
+    <div class="card">
+      <table class="t" style="font-size:10.5px;">
+        <tr><th>O que precisamos</th><th>Instrução que já existia</th><th>Como aparece</th></tr>
+        <tr><td>reservar memória para o objeto</td><td><code>Param</code> + <code>Call</code></td><td><code>param 24</code> · <code>temp1 := call @alloc, 1</code></td></tr>
+        <tr><td>gravar a tag e os campos</td><td><code>Store</code> (x[i] = y)</td><td><code>temp1[0] := 1</code> · <code>temp1[8] := 2</code></td></tr>
+        <tr><td>ler a tag e os campos</td><td><code>Load</code> (x = y[i])</td><td><code>temp2 := s[0]</code> · <code>r := s[8]</code></td></tr>
+        <tr><td>decidir a variante</td><td><code>ConditionalJMPRelational</code></td><td><code>if temp2 != 0 goto Label2</code></td></tr>
+        <tr><td>sair do braço</td><td><code>JMP</code> + <code>Label</code></td><td><code>goto Label1</code> · <code>Label2:</code></td></tr>
+      </table>
+    </div>
+    <div class="g2" style="flex:1;">
+      <div class="card">
+        <div class="kicker">decisão</div><h3>Alocar com uma chamada, não com instrução nova</h3>
+        <p>Uma instrução <code>Alloc</code> obrigaria a mexer no IR e em todo backend futuro. Tratar a alocação como chamada a
+           uma rotina de runtime reaproveita <code>Param</code>/<code>Call</code>, que todo backend já precisa saber gerar.</p>
+      </div>
+      <div class="card">
+        <div class="kicker">decisão</div><h3>Por que o nome <code>@alloc</code></h3>
+        <p>Identificador MiniC não pode começar com <code>@</code>. Então nenhuma função do usuário consegue se chamar
+           <code>@alloc</code> e a chamada de runtime nunca colide com o programa.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 9. TABELA DE VARIANTES ============================ -->
+<section class="slide" data-who="D">
+  <div class="title">A tabela de variantes do gerador</div>
+  <div class="body g2" style="grid-template-columns: 1.3fr 1fr;">
+    <div class="col">
+      <div class="lbl" style="margin:0">snippet · src/codegen/tac_code_gen.rs</div>
+      <pre class="code small" data-lang="rust" data-hl="y:4-5;g:13-17">
+pub struct Environment {
+    current_label: usize,
+    current_temporary: usize,
+    /// nome da variante -> (tag, tipos dos campos)
+    variants: HashMap&lt;String, (i64, Vec&lt;Type&gt;)&gt;,
+}
+
+impl Environment {
+    pub fn new() -> Self {
+        Self::with_types(&amp;[])
+    }
+
+    pub fn with_types(types: &amp;[AdtDecl]) -> Self {
+        let variants = types.iter()
+            .flat_map(|adt| adt.variants.iter().enumerate())
+            .map(|(tag, v)| (v.name.clone(), (tag as i64, v.fields.clone())))
+            .collect();
+        Self { current_label: 0, current_temporary: 0, variants }
+    }
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="lbl">para o nosso exemplo</div>
+        <table class="t">
+          <tr><th>variante</th><th>tag</th><th>campos</th></tr>
+          <tr><td><code>Circle</code></td><td>0</td><td>[int]</td></tr>
+          <tr><td><code>Rectangle</code></td><td>1</td><td>[int, int]</td></tr>
+          <tr><td><code>Cons</code></td><td>0</td><td>[int, List]</td></tr>
+          <tr><td><code>Nil</code></td><td>1</td><td>[ ]</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="kicker">por que dá para indexar só pelo nome</div>
+        <p style="margin-top:5px">Desde a Entrega 2, nome de variante é único no programa inteiro. A mesma regra que simplificou o checker
+           simplifica o gerador.</p>
+      </div>
+      <div class="note grow">
+        <div class="lbl">nota</div>
+        <p>Os tipos dos campos dão o tipo de cada endereço lido da memória. <code>new()</code> continua existindo
+           (tabela vazia) para não quebrar o teste do professor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 10. CONSTRUCT ============================ -->
+<section class="slide" data-who="D">
+  <div class="title">Traduzindo um construtor</div>
+  <div class="body g2" style="grid-template-columns: 1.35fr 1fr;">
+    <div class="col">
+      <div class="rule">
+        <span class="lhs">trExpr(V(e1, …, en))</span> ⇒ ( t,<br>
+        &nbsp;&nbsp;I1 ++ … ++ In<br>
+        &nbsp;&nbsp;++ [ param 8·(n+1), t := call @alloc, 1 ]<br>
+        &nbsp;&nbsp;++ [ t[0] := tag(V), t[8] := a1, …, t[8·n] := an ] )
+      </div>
+      <pre class="code tiny" data-lang="rust" data-hl="y:3-9;g:10-12;b:13-16">
+Expr::Construct { name, args } => {
+    let (tag, _) = env.variant(&amp;name);
+    let fields = args.into_iter()
+        .map(|arg| {
+            let (address, arg_instructions) = translate_expression(arg, env);
+            instructions.extend(arg_instructions);
+            address
+        })
+        .collect::&lt;Vec&lt;_&gt;&gt;();
+    let object = Address::Temporary(env.new_temporary(), expression.ty);
+    instructions.push(Param(int_constant(WORD * (fields.len() as i64 + 1))));
+    instructions.push(Call(Some(object.clone()), ALLOC.to_string(), 1));
+    instructions.push(Store(object.clone(), int_constant(0), int_constant(tag)));
+    for (index, field) in fields.into_iter().enumerate() {
+        instructions.push(Store(object.clone(), field_offset(index), field));
+    }
+    (object, instructions)
+}</pre>
+      <div class="legend"><span><b style="background:#f5c542"></b>1. avalia os argumentos</span><span><b style="background:#4ade80"></b>2. aloca</span><span><b style="background:#82aaff"></b>3. grava tag e campos</span></div>
+    </div>
+    <div class="col">
+      <div class="lbl" style="margin:0">fonte minic</div>
+      <pre class="code" data-lang="minic">Shape s = Rectangle(2, 5);</pre>
+      <div class="terminal">
+        <div class="dots"><i></i><i></i><i></i><span>minic --tac</span></div>
+        <pre class="code" data-lang="tac" data-hl="g:1-2;b:3-5">
+param 24
+temp1 := call @alloc, 1
+temp1[0] := 1
+temp1[8] := 2
+temp1[16] := 5
+s := temp1</pre>
+      </div>
+      <div class="note grow">
+        <div class="lbl">nota</div>
+        <p>24 bytes = 3 palavras: a tag e os dois campos. A tag é 1 porque <code>Rectangle</code> é a segunda variante.
+           O construtor devolve o temporário; quem usa (<code>Decl</code>, argumento…) só copia o endereço.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 11. ANINHADOS E SEM PAYLOAD ============================ -->
+<section class="slide" data-who="D">
+  <div class="title">Construtores aninhados e variantes sem payload</div>
+  <div class="body g2" style="grid-template-columns: 1fr 1fr;">
+    <div class="col">
+      <div class="lbl" style="margin:0">fonte minic</div>
+      <pre class="code" data-lang="minic">List l = Cons(1, Cons(2, Nil));</pre>
+      <div class="terminal grow">
+        <div class="dots"><i></i><i></i><i></i><span>minic --tac</span></div>
+        <pre class="code small" data-lang="tac" data-hl="r:1-3;b:4-8;y:9-13">
+param 8
+temp1 := call @alloc, 1          // Nil
+temp1[0] := 1
+param 24
+temp2 := call @alloc, 1          // Cons(2, Nil)
+temp2[0] := 0
+temp2[8] := 2
+temp2[16] := temp1
+param 24
+temp3 := call @alloc, 1          // Cons(1, ...)
+temp3[0] := 0
+temp3[8] := 1
+temp3[16] := temp2
+l := temp3</pre>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="head"><span class="num">1</span><h3>De dentro para fora</h3></div>
+        <p>Os argumentos são traduzidos antes da alocação externa, da esquerda para a direita. Quando o <code>Cons</code>
+           de fora é montado, o endereço do de dentro já está em um temporário.</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">2</span><h3>Variante sem payload também é alocada</h3></div>
+        <p><code>None</code> e <code>Nil</code> ocupam 8 bytes, só com a tag.</p>
+        <pre class="code small" data-lang="tac">
+param 8
+temp4 := call @alloc, 1
+temp4[0] := 1
+o := temp4</pre>
+      </div>
+      <div class="card grow">
+        <div class="kicker">decisão consciente</div>
+        <p style="margin-top:5px"><b style="color:#fff">Representação uniforme:</b> todo valor ADT é um endereço e o <code>match</code> sempre lê a tag em <code>a[0]</code>.
+           Custo: uma alocação por <code>None</code>. Próximo passo seria guardar a tag direto no lugar do endereço.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 12. INTERPRETADOR -> TAC ============================ -->
+<section class="slide" data-who="E">
+  <div class="title">Do interpretador para o TAC: o laço vira rótulos</div>
+  <div class="body col">
+    <div class="g2" style="flex:1;">
+      <div class="card before" style="display:flex;flex-direction:column;">
+        <div class="lbl">entrega 2 · exec_stmt (decide enquanto executa)</div>
+        <pre class="code small grow" data-lang="rust" data-hl="y:3-6;g:8;b:10">
+Statement::Match { scrutinee, arms } => {
+    let value = eval_expr(scrutinee, env)?;
+    for arm in arms {
+        if !match_pattern(&amp;arm.pattern, &amp;value, &amp;mut bindings) {
+            continue;
+        }
+        // declara os bindings no ambiente
+        let result = exec_stmt(&amp;arm.body, env);
+        env.remove_new(&amp;outer_names);
+        return result;
+    }
+    Err(RuntimeError::new("... invariant violated"))
+}</pre>
+      </div>
+      <div class="card after" style="display:flex;flex-direction:column;">
+        <div class="lbl">entrega 3 · TAC (decisão vira código)</div>
+        <pre class="code small grow" data-lang="tac" data-hl="y:2-3;g:4-5;b:6">
+  a := scrutinee              // uma vez
+  t1 := a[0]
+  if t1 != tag1 goto L_next1
+  bindings do braço 1
+  corpo do braço 1
+  goto L_end
+L_next1:
+  t2 := a[0]
+  if t2 != tag2 goto L_next2
+  ...
+L_end:</pre>
+      </div>
+    </div>
+    <div class="g3">
+      <div class="card"><div class="kicker">match_pattern + continue</div><p style="margin-top:4px">viram <b style="color:#fff">ler a tag</b> e <code>if t != tag goto L_next</code></p></div>
+      <div class="card"><div class="kicker" style="color:#4ade80">declarar bindings + executar</div><p style="margin-top:4px">viram cópias <code>x := a[8]</code> seguidas do corpo traduzido</p></div>
+      <div class="card"><div class="kicker" style="color:#82aaff">return result</div><p style="margin-top:4px">vira <code>goto L_end</code>; um <code>return</code> do braço vira <code>return a</code></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 13. ESQUEMA ============================ -->
+<section class="slide" data-who="E">
+  <div class="title">Esquema de tradução do Statement::Match</div>
+  <div class="body g2" style="grid-template-columns: 0.9fr 1.1fr;">
+    <div class="flow">
+      <div class="fbox y"><b>1.</b> traduz o scrutinee <b>uma vez</b> → endereço <code>a</code></div>
+      <div class="fdown">↓</div>
+      <div class="fbox"><b>2.</b> cria <code>L_end</code></div>
+      <div class="fdown">↓</div>
+      <div class="fbox y"><b>3.</b> para cada braço, em ordem: cria <code>L_next</code></div>
+      <div class="fdown">↓</div>
+      <div class="fbox"><b>4.</b> testes do padrão (falha → <code>L_next</code>)</div>
+      <div class="fdown">↓</div>
+      <div class="fbox g"><b>5.</b> bindings, depois o corpo do braço</div>
+      <div class="fdown">↓</div>
+      <div class="fbox"><b>6.</b> <code>goto L_end</code> · <code>L_next:</code></div>
+      <div class="fdown">↓</div>
+      <div class="fbox y"><b>7.</b> depois do último braço: <code>L_end:</code></div>
+    </div>
+    <div class="col">
+      <div class="lbl" style="margin:0">snippet · src/codegen/tac_code_gen.rs</div>
+      <pre class="code small" data-lang="rust" data-hl="y:3;b:4;g:6-11">
+Statement::Match { scrutinee, arms } => {
+    let scrutinee_type = scrutinee.ty.clone();
+    let (subject, mut instructions) = translate_expression(*scrutinee, env);
+    let label_end = env.new_label();
+    for arm in arms {
+        let label_next = env.new_label();
+        let mut bindings = vec![];
+        translate_pattern(&amp;arm.pattern, subject.clone(), scrutinee_type.clone(),
+                          &amp;label_next, env, &amp;mut instructions, &amp;mut bindings);
+        instructions.extend(bindings);
+        instructions.extend(translate_statement(*arm.body, env));
+        instructions.push(Instruction::JMP(label_end.clone()));
+        instructions.push(Instruction::Label(label_next));
+    }
+    instructions.push(Instruction::Label(label_end));
+    instructions
+}</pre>
+      <div class="note grow">
+        <div class="lbl">nota</div>
+        <p>O último <code>L_next</code> cai direto em <code>L_end</code>: como o checker garante a exaustividade, nenhum valor válido chega ali.
+           O scrutinee uma vez só é a mesma semântica do interpretador: <code>match (f(x))</code> chama <code>f</code> uma vez.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 14. PADRÕES ============================ -->
+<section class="slide" data-who="E">
+  <div class="title">Regras de cada padrão: translate_pattern</div>
+  <div class="body g2" style="grid-template-columns: 1fr 1.2fr;">
+    <div class="col">
+      <div class="card">
+        <div class="lbl">padrão p contra o endereço a, rótulo de falha Lf</div>
+        <table class="t">
+          <tr><th>padrão</th><th>testes</th><th>bindings</th></tr>
+          <tr><td><code>_</code></td><td>nenhum</td><td>nenhum</td></tr>
+          <tr><td><code>x</code></td><td>nenhum</td><td><code>x := a</code></td></tr>
+          <tr><td><code>V(p1..pn)</code></td><td><code>t := a[0]</code><br><code>if t != tag(V) goto Lf</code></td><td>—</td></tr>
+          <tr><td>campo <code>i</code> = <code>x</code></td><td>—</td><td><code>x := a[8·(i+1)]</code></td></tr>
+          <tr><td>campo <code>i</code> = variante</td><td><code>ti := a[8·(i+1)]</code><br>e recursão em <code>ti</code></td><td>—</td></tr>
+        </table>
+      </div>
+      <div class="card grow">
+        <div class="kicker">duas listas separadas</div>
+        <p style="margin-top:5px">A função escreve os <b style="color:#fff">testes</b> direto na saída e guarda os <b style="color:#fff">bindings</b> à parte.
+           Os bindings só são emitidos depois que todos os testes do braço passaram.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="lbl" style="margin:0">snippet · src/codegen/tac_code_gen.rs (resumido)</div>
+      <pre class="code tiny" data-lang="rust" data-hl="y:6-9;g:4,13-14;b:15-19">
+match pattern {
+    Pattern::Wildcard => {}
+    Pattern::Bind(name) =>
+        bindings.push(CopyAssignment(Variable(name, ty), subject)),
+    Pattern::Variant { name, fields } => {
+        let (tag, field_types) = env.variant(name);
+        let found_tag = Temporary(env.new_temporary(), Type::Int);
+        tests.push(Load(found_tag.clone(), subject.clone(), int_constant(0)));
+        tests.push(ConditionalJMPRelational(NE, found_tag, int_constant(tag), fail));
+        for (index, (field, field_type)) in fields.iter().zip(field_types).enumerate() {
+            match field {
+                Pattern::Wildcard => {}
+                Pattern::Bind(var) => bindings.push(
+                    Load(Variable(var, field_type), subject.clone(), field_offset(index))),
+                Pattern::Variant { .. } => {
+                    let inner = Temporary(env.new_temporary(), field_type.clone());
+                    tests.push(Load(inner.clone(), subject.clone(), field_offset(index)));
+                    translate_pattern(field, inner, field_type, fail, env, tests, bindings);
+                }
+            }
+        }
+    }
+}</pre>
+      <div class="legend"><span><b style="background:#f5c542"></b>teste da tag</span><span><b style="background:#4ade80"></b>bindings</span><span><b style="background:#82aaff"></b>subpadrão variante: carrega e recursa</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 15. EXEMPLO AREA ============================ -->
+<section class="slide" data-who="E">
+  <div class="title">Exemplo: area(Shape s)</div>
+  <div class="body g2" style="grid-template-columns: 1fr 1.05fr;">
+    <div class="col">
+      <div class="lbl" style="margin:0">fonte minic</div>
+      <pre class="code" data-lang="minic" data-hl="y:3;g:4">
+int area(Shape s) {
+  match (s) {
+    Circle(r)       => { return r + r; }
+    Rectangle(w, h) => { return w + h; }
+  }
+  return 0;
+}</pre>
+      <div class="legend" style="flex-wrap:wrap;row-gap:6px;">
+        <span><b style="background:#f5c542"></b>testes da tag</span><span><b style="background:#4ade80"></b>bindings</span>
+        <span><b style="background:#82aaff"></b>corpo do braço</span><span><b style="background:#f27878"></b>saltos e rótulos</span>
+      </div>
+      <div class="card grow">
+        <div class="kicker">como ler</div>
+        <p style="margin-top:5px"><code>Label1</code> é o fim do <code>match</code> (criado primeiro). <code>Label2</code> e <code>Label3</code> são os rótulos de falha dos dois braços.</p>
+        <p>O <code>return</code> dentro do braço vira <code>return temp2</code>: sai da função sem nada especial, igual a um <code>return</code> dentro de <code>if</code>.</p>
+        <p>O <code>goto Label1</code> depois do <code>return</code> é inalcançável, mas sai da regra geral do braço; não muda o resultado.</p>
+      </div>
+    </div>
+    <div class="terminal">
+      <div class="dots"><i></i><i></i><i></i><span>minic --tac</span></div>
+      <pre class="code" data-lang="tac" data-hl="y:2-3,9-10;g:4,11-12;b:5-6,13-14;r:7-8,15-17">
+area:
+  temp1 := s[0]
+  if temp1 != 0 goto Label2
+  r := s[8]
+  temp2 := r + r
+  return temp2
+  goto Label1
+Label2:
+  temp3 := s[0]
+  if temp3 != 1 goto Label3
+  w := s[8]
+  h := s[16]
+  temp4 := w + h
+  return temp4
+  goto Label1
+Label3:
+Label1:
+  return 0</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 16. ANINHADO ============================ -->
+<section class="slide" data-who="E">
+  <div class="title">Padrões aninhados: Cons(_, Cons(x, _))</div>
+  <div class="body g2" style="grid-template-columns: 1.05fr 1fr;">
+    <div class="col">
+      <pre class="code" data-lang="minic">
+int second_or_zero(List l) {
+  match (l) {
+    Cons(_, Cons(x, _)) => { return x; }
+    _                   => { return 0; }
+  }
+  return 0;
+}</pre>
+      <div class="terminal grow">
+        <div class="dots"><i></i><i></i><i></i><span>minic --tac</span></div>
+        <pre class="code small" data-lang="tac" data-hl="y:2-3,5-6;b:4;g:7">
+second_or_zero:
+  temp5 := l[0]                // é um Cons?
+  if temp5 != 0 goto Label5
+  temp6 := l[16]               // carrega o tail
+  temp7 := temp6[0]            // o tail é um Cons?
+  if temp7 != 0 goto Label5    // mesmo rótulo de falha
+  x := temp6[8]                // só agora o binding
+  return x
+  goto Label4
+Label5:
+  return 0                     // braço _: nenhum teste
+  goto Label4
+Label6:
+Label4:
+  return 0</pre>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="head"><span class="num">1</span><h3>Um rótulo de falha por braço</h3></div>
+        <p>Falhar no nível de fora ou no de dentro leva ao mesmo lugar: o próximo braço. Não importa a profundidade.</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">2</span><h3>Testes antes dos bindings</h3></div>
+        <p>Se o tail fosse <code>Nil</code>, o salto acontece antes de qualquer escrita. Um braço que falha nunca deixa variável meio preenchida.</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">3</span><h3>Binding vira variável comum</h3></div>
+        <p>No TAC não há escopo. Isso é seguro porque o checker da Entrega 2 proíbe sombreamento: <code>x</code> nunca sobrescreve uma variável visível.</p>
+      </div>
+      <div class="card">
+        <div class="head"><span class="num">4</span><h3>_ e x não geram teste</h3></div>
+        <p>Por isso o braço <code>_</code> começa direto no corpo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 17. HABILITADORES ============================ -->
+<section class="slide" data-who="L">
+  <div class="title">Habilitadores: o mínimo do gerador base</div>
+  <div class="body col">
+    <div class="g3" style="flex:1;">
+      <div class="col">
+        <div class="card"><div class="kicker">01</div><h3>Todas as funções</h3><p><code>translate_program</code> virou <code>pub</code> e traduz cada função na ordem do arquivo, cada uma com o rótulo do seu nome.</p></div>
+        <div class="card before"><div class="lbl">antes</div><pre class="code small" data-lang="rust">let main_fn = program.main_function();
+translate_function(main_fn, env)</pre></div>
+        <div class="card after"><div class="lbl">depois</div><pre class="code small" data-lang="rust">program.functions.into_iter()
+  .flat_map(|f| translate_function(f, &amp;mut env))</pre></div>
+      </div>
+      <div class="col">
+        <div class="card"><div class="kicker">02</div><h3>Decl</h3><p><code>T x = e</code> traduz como atribuição: avalia <code>e</code> e copia para <code>x</code>.</p></div>
+        <div class="card before"><div class="lbl">antes</div><pre class="code small" data-lang="rust">_ => todo!()</pre></div>
+        <div class="card after"><div class="lbl">depois</div><pre class="code small" data-lang="tac">Shape s = Circle(3);
+  ...
+  s := temp1</pre></div>
+      </div>
+      <div class="col">
+        <div class="card"><div class="kicker">03</div><h3>Return</h3><p><code>return e</code> vira <code>return a</code>; <code>return;</code> vira <code>return</code>.</p></div>
+        <div class="card before"><div class="lbl">antes</div><pre class="code small" data-lang="rust">_ => todo!()</pre></div>
+        <div class="card after"><div class="lbl">depois</div><pre class="code small" data-lang="tac">temp2 := r + r
+return temp2</pre></div>
+      </div>
+    </div>
+    <div class="note">
+      <div class="lbl">por que entraram</div>
+      <p>Sem eles, nenhum programa com ADT de verdade era traduzível: todo <code>match</code> está fora da <code>main</code>, todo valor é guardado com <code>Decl</code>
+         e o padrão do nosso exemplo é <code>return</code> dentro do braço.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 18. TRCOND ============================ -->
+<section class="slide" data-who="L">
+  <div class="title">trCond conforme os slides do professor</div>
+  <div class="body g2" style="grid-template-columns: 1fr 1.1fr;">
+    <div class="col">
+      <div class="card">
+        <div class="kicker">regra</div>
+        <p style="margin-top:5px"><code>trCond(c, Lf)</code> salta para <code>Lf</code> quando <code>c</code> é <b style="color:#fff">falsa</b> e cai no caminho verdadeiro.
+           Por isso o relacional usa o operador <b style="color:#fff">negado</b>.</p>
+        <table class="t" style="margin-top:4px;">
+          <tr><th>op</th><th>negado</th><th>op</th><th>negado</th><th>op</th><th>negado</th></tr>
+          <tr><td><code>&lt;</code></td><td><code>&gt;=</code></td><td><code>&lt;=</code></td><td><code>&gt;</code></td><td><code>==</code></td><td><code>!=</code></td></tr>
+          <tr><td><code>&gt;</code></td><td><code>&lt;=</code></td><td><code>&gt;=</code></td><td><code>&lt;</code></td><td><code>!=</code></td><td><code>==</code></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="kicker">diferença consciente: ||</div>
+        <p style="margin-top:5px">O slide traduz o lado esquerdo do <code>||</code> como valor, o que falharia em <code>x &lt; y || c</code> (relacional como valor não existe).
+          Usamos <code>trCond</code> nos dois lados — mesmo resultado, sem regressão:</p>
+        <pre class="code tiny" data-lang="tac">trCond(a, L_right) ++ [goto L_true, L_right:] ++ trCond(b, Lf) ++ [L_true:]</pre>
+      </div>
+      <div class="terminal grow">
+        <div class="dots"><i></i><i></i><i></i><span>terminal</span></div>
+        <pre class="code" data-lang="sh">
+$ cargo test --test tac_gen
+test test_if_else_with_relational_condition ... ok</pre>
+      </div>
+    </div>
+    <div class="col">
+      <pre class="code" data-lang="minic">if (x &lt; y) { z = x + y; } else { z = x; }</pre>
+      <div class="g2" style="flex:1;">
+        <div class="card before"><div class="lbl">antes · dois rótulos</div>
+          <pre class="code small" data-lang="tac">
+  if x &lt; y goto Label1
+  goto Label2
+Label1:
+  temp1 := x + y
+  z := temp1
+  goto Label3
+Label2:
+  z := x
+Label3:</pre></div>
+        <div class="card after"><div class="lbl">depois · um rótulo falso</div>
+          <pre class="code small" data-lang="tac">
+  if x &gt;= y goto Label1
+  temp1 := x + y
+  z := temp1
+  goto Label2
+Label1:
+  z := x
+Label2:</pre></div>
+      </div>
+      <div class="note">
+        <div class="lbl">nota</div>
+        <p>Um salto e um rótulo a menos por condição. O <code>if/else</code> passou a criar só <code>L_else</code> e <code>L_end</code>, exatamente como a regra <b>IfElse</b> do professor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 19. EXEMPLO COMPLETO ============================ -->
+<section class="slide" data-who="L">
+  <div class="title">Exemplo completo: minic --tac tests/fixtures/tac_adt.minic</div>
+  <div class="body g2" style="grid-template-columns: 1fr 1fr;">
+    <div class="col">
+      <div class="lbl" style="margin:0">fonte minic</div>
+      <pre class="code tiny grow" data-lang="minic">
+type Shape = Circle(int) | Rectangle(int, int);
+type List = Cons(int, List) | Nil;
+
+int area(Shape s) {
+  match (s) {
+    Circle(r) => { return r + r; }
+    Rectangle(w, h) => { return w + h; }
+  }
+  return 0;
+}
+
+int second_or_zero(List l) {
+  match (l) {
+    Cons(_, Cons(x, _)) => { return x; }
+    _ => { return 0; }
+  }
+  return 0;
+}
+
+void main() {
+  Shape s = Circle(3);
+  List l = Cons(1, Cons(2, Nil));
+  print(s);
+}</pre>
+    </div>
+    <div class="col">
+      <div class="terminal">
+        <div class="dots"><i></i><i></i><i></i><span>terminal</span></div>
+        <pre class="code tiny" data-lang="sh">
+$ minic --tac tests/fixtures/tac_adt.minic
+area:                          ← match de 2 braços (slide 15)
+  ...
+second_or_zero:                ← padrão aninhado (slide 16)
+  ...
+main:
+  param 16                     ← Circle(3)
+  temp8 := call @alloc, 1
+  temp8[0] := 0
+  temp8[8] := 3
+  s := temp8                   ← Decl
+  ...                          ← Cons(1, Cons(2, Nil)) (slide 11)
+  l := temp11
+  param s
+  call print, 1</pre>
+      </div>
+      <div class="card">
+        <div class="kicker">o que foi preciso para imprimir</div>
+        <p style="margin-top:5px"><code>impl Display</code> para as instruções, na notação dos slides do professor, e a flag <code>--tac</code> em <code>main.rs</code>.</p>
+      </div>
+      <div class="note grow">
+        <div class="lbl">nota</div>
+        <p>Usa <code>+</code> em vez de <code>*</code> e não chama função dentro de expressão: isso é do MiniC base, ainda <code>todo!()</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 20. TESTES ============================ -->
+<section class="slide" data-who="L">
+  <div class="title">Testes: sequência exata de instruções</div>
+  <div class="body g2" style="grid-template-columns: 1.4fr 1fr;">
+    <div class="card">
+      <div class="lbl">tests/tac_gen.rs</div>
+      <table class="t">
+        <tr><th>teste</th><th>o que garante</th></tr>
+        <tr><td>if/else com relacional <span class="pill ok">professor</span></td><td>trCond com um rótulo falso e operador negado</td></tr>
+        <tr><td>construtor com payload</td><td>tamanho, <code>@alloc</code>, tag, campos e os tipos dos endereços</td></tr>
+        <tr><td>construtor sem payload</td><td>aloca 8 bytes e grava só a tag</td></tr>
+        <tr><td>match simples</td><td>teste da tag, bindings e <code>return</code> dentro do braço</td></tr>
+        <tr><td>padrão aninhado</td><td>tag interna testada com o mesmo rótulo de falha</td></tr>
+        <tr><td>binding do valor inteiro</td><td><code>other := o</code>, sem nenhum teste</td></tr>
+        <tr><td>todas as funções</td><td>um rótulo por função, na ordem do arquivo</td></tr>
+        <tr><td>Display</td><td>notação dos slides (<code>if x &gt;= 0 goto Label1</code>, <code>x := s[8]</code>)</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="terminal">
+        <div class="dots"><i></i><i></i><i></i><span>terminal</span></div>
+        <pre class="code" data-lang="sh">
+$ cargo test --test tac_gen
+running 8 tests
+test result: ok. 8 passed; 0 failed
+
+$ cargo test
+... todas as suítes: ok</pre>
+      </div>
+      <div class="card">
+        <div class="kicker">como os testes são escritos</div>
+        <p style="margin-top:5px">Programa MiniC em string → parse → type check → <code>translate_program</code> → compara com a lista esperada.
+           Qualquer instrução a mais, a menos ou fora de ordem quebra o teste.</p>
+      </div>
+      <div class="card grow">
+        <div class="kicker">CLI</div>
+        <p style="margin-top:5px"><code>tests/cli/tac.test</code> (shelltest) roda <code>--tac</code> na fixture e confere a saída inteira, além do erro de tipo antes da geração.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 21. LIMITAÇÕES ============================ -->
+<section class="slide" data-who="L">
+  <div class="title">Limitações e próximos passos</div>
+  <div class="body col">
+    <div class="g2" style="flex:1;">
+      <div class="card before">
+        <div class="kicker">limitações conhecidas</div>
+        <ul style="margin-top:8px;">
+          <li>Partes do MiniC base continuam com <code>todo!()</code> no TAC: <code>while</code>, <code>if</code> sem else, <code>-</code> <code>*</code> <code>/</code>, chamada em expressão, arrays.</li>
+          <li>Por isso <code>codigos_rapidos/adt_match.minic</code> ainda não é traduzido por inteiro.</li>
+          <li><code>@alloc</code> é só um nome de rotina: quem implementa a memória é o backend final.</li>
+          <li>Não existe interpretador de TAC: a correção é verificada pela sequência exata das instruções.</li>
+        </ul>
+      </div>
+      <div class="card after">
+        <div class="kicker">próximos passos</div>
+        <ul style="margin-top:8px;">
+          <li>Tag imediata para variantes sem payload (sem alocação).</li>
+          <li>Ler a tag uma vez por <code>match</code>, em vez de uma vez por braço (árvore de decisão).</li>
+          <li>Implementar <code>@alloc</code> e o layout de 8 bytes no backend RISC-V ou LLVM.</li>
+          <li>Completar o gerador base para traduzir qualquer programa MiniC.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">
+      <div class="lbl">resumo da entrega</div>
+      <p>Um valor ADT vira <b>memória com tag e campos</b>; o <code>match</code> vira <b>ler a tag e saltar</b>. Tudo com as instruções que o TAC já tinha,
+         e com as garantias do checker (exaustividade, sem sombreamento) deixando a tradução simples.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 22. ENCERRAMENTO ============================ -->
+<section class="slide cover">
+  <div class="bar"></div>
+  <div class="inner">
+    <div class="kick">IF688 · MiniC · Entrega 3</div>
+    <h1>Implementação de Tipos Algébricos e Pattern<br>Matching em miniC</h1>
+    <div class="sub">obrigado · perguntas?</div>
+    <div class="names">
+      <div>Cleber Lucas Farias de Melo</div>
+      <div>Davi Sorrentino Brilhante</div>
+      <div>Eduardo Mabesoone Melo</div>
+      <div>Lucas Ferreira Alves</div>
+    </div>
+  </div>
+</section>
+
+<script>
+const KW = {
+  minic: ["int","void","bool","str","float","type","match","return","if","else","while","true","false"],
+  rust: ["fn","let","mut","pub","match","if","else","for","in","return","struct","impl","enum","use","const","as","Self","self"],
+  tac: ["goto","if","if_false","call","param","return"],
+  sh: []
+};
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function hl(line, lang) {
+  if (lang === "sh") {
+    if (line.startsWith("$")) return '<span class="p">' + esc(line) + "</span>";
+    const i = line.indexOf("←");
+    if (i >= 0) return '<span class="o">' + esc(line.slice(0, i)) + '</span><span class="a">' + esc(line.slice(i)) + "</span>";
+    return '<span class="o">' + esc(line) + "</span>";
+  }
+  const kw = new Set(KW[lang] || []);
+  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\b\d+\b)|([A-Za-z_@][A-Za-z0-9_]*)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    const tok = m[0];
+    let cls = null;
+    if (m[1]) cls = "c";
+    else if (m[2]) cls = "s";
+    else if (m[3]) cls = "n";
+    else {
+      const next = line[re.lastIndex];
+      if (lang === "tac" && next === ":" && line.slice(re.lastIndex + 1).trim() === "") cls = "t";
+      else if (kw.has(tok)) cls = "k";
+      else if (next === "(" && /^[a-z_]/.test(tok)) cls = "f";
+      else if (/^[A-Z]/.test(tok)) cls = "t";
+    }
+    out += cls ? '<span class="' + cls + '">' + esc(tok) + "</span>" : esc(tok);
+    last = re.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+document.querySelectorAll("pre.code").forEach(pre => {
+  const lang = pre.dataset.lang || "plain";
+  const raw = pre.textContent.replace(/^\n/, "").replace(/\s+$/, "");
+  const marks = {};
+  (pre.dataset.hl || "").split(";").filter(Boolean).forEach(spec => {
+    const [c, ranges] = spec.split(":");
+    ranges.split(",").forEach(r => {
+      const [a, b] = r.split("-").map(Number);
+      for (let i = a; i <= (b || a); i++) marks[i] = c;
+    });
+  });
+  pre.innerHTML = raw.split("\n").map((ln, i) =>
+    '<span class="ln' + (marks[i + 1] ? " m-" + marks[i + 1] : "") + '">' + (hl(ln, lang) || " ") + "</span>").join("");
+});
+const slides = document.querySelectorAll(".slide");
+slides.forEach((s, i) => {
+  if (s.classList.contains("cover")) return;
+  const f = document.createElement("div");
+  f.className = "footer";
+  f.innerHTML = "<span>IF688 · MiniC — Entrega 3</span><span>" + (i + 1) + "</span>";
+  s.appendChild(f);
+  if (s.dataset.who) {
+    const w = document.createElement("div");
+    w.className = "who";
+    w.textContent = s.dataset.who;
+    s.appendChild(w);
+  }
+});
+</script>
+</body>
+</html>

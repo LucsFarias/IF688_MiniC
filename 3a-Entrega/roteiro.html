@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Roteiro — Entrega 3</title>
+<style>
+  @page { size: A4; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1f2328; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 22pt; margin: 4px 0 6px; line-height: 1.2; }
+  h2 { font-size: 16pt; margin: 2px 0 4px; line-height: 1.25; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; }
+  h4 { font-size: 10.5pt; margin: 14px 0 4px; }
+  p { margin: 0 0 7px; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: .92em; background: #f1f3f5; padding: 0 3px; border-radius: 2px; white-space: nowrap; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; background: #f1f3f5; padding: 8px 10px; margin: 6px 0 10px; line-height: 1.4; white-space: pre; }
+  .kick { font-size: 8pt; font-weight: 700; color: #c48a00; letter-spacing: .05em; text-transform: uppercase; }
+  .lead { color: #57606a; font-size: 11pt; }
+  .meta { color: #57606a; font-size: 9pt; margin-bottom: 10px; }
+  .slide { break-before: page; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; }
+  th { text-align: left; border-bottom: 1.5px solid #8c959f; padding: 4px 6px; }
+  td { border-bottom: 1px solid #d0d7de; padding: 4px 6px; vertical-align: top; }
+  tr.tot td { font-weight: 700; border-top: 1.5px solid #8c959f; }
+  table.nw td:first-child, table.nw td:last-child { white-space: nowrap; }
+  .who { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1px 8px; border-radius: 9px; color: #fff; }
+  .C { background: #8250df; } .D { background: #1a7f37; } .E { background: #0969da; } .L { background: #bf3989; }
+  .box { padding: 9px 13px; margin: 10px 0; border-radius: 0 3px 3px 0; break-inside: avoid; }
+  .box > .t { font-size: 7.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 5px; }
+  .fala { background: #f4f6f9; border-left: 4px solid #2f6fbb; }
+  .fala > .t { color: #2f6fbb; }
+  .fala p { font-style: italic; }
+  .fala .pt { font-style: normal; font-weight: 700; color: #2f6fbb; font-size: 8.5pt; }
+  .entender { background: #f6f8fa; border-left: 4px solid #8c959f; }
+  .entender > .t { color: #57606a; }
+  .perg { background: #fbf7ff; border-left: 4px solid #8250df; }
+  .perg > .t { color: #8250df; }
+  .dec { background: #fff8e1; border-left: 4px solid #d4a017; }
+  .dec > .t { color: #9a6700; }
+  .dec dl { margin: 0; } .dec dt { font-size: 7.5pt; font-weight: 700; color: #9a6700; margin-top: 5px; } .dec dd { margin: 0 0 2px; }
+  .trans { color: #57606a; margin-top: 12px; }
+  .trans b { color: #2f6fbb; }
+  .cols { display: flex; gap: 16px; } .cols > div { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ======================= ABERTURA ======================= -->
+<div class="kick" style="margin-top:30px;">IF688 · MiniC · Entrega 3</div>
+<h1>Roteiro de apresentação — slides 1 a 22</h1>
+<p class="lead">Tipos algébricos e pattern matching em MiniC, agora traduzidos para código de três endereços (TAC).
+O que cada um fala em cada slide, por que fala, e as decisões de projeto por trás.</p>
+
+<h3>Como usar este roteiro</h3>
+<ul>
+  <li>Os quadros <b>cinza "Para entender"</b> são para quem vai apresentar: explicam o conteúdo do slide com calma. Leia antes do ensaio.</li>
+  <li>Os quadros <b>azuis "O que falar"</b> são a fala de verdade, em primeira pessoa, do jeito que se fala na frente da turma.
+      Não precisa decorar; use como guia de ordem e de frases. As marcas <span style="color:#2f6fbb;font-weight:700;">[Card 1]</span>,
+      <span style="color:#2f6fbb;font-weight:700;">[esquerda]</span> etc. dizem para onde apontar no slide naquele momento.</li>
+  <li>Os quadros <b>roxos "Só se perguntarem"</b> ficam de fora da fala. São respostas prontas caso a banca puxe aquele assunto.</li>
+  <li>Os quadros <b>amarelos "Decisão de projeto"</b> dizem o que escolhemos, qual seria a alternativa, por que fizemos assim e por que é bom.</li>
+  <li>Cada slide termina com a <b>transição</b>, que já entrega a palavra para o próximo integrante quando muda de pessoa.</li>
+  <li>No final: perguntas prováveis da banca com resposta, e o checklist da demonstração.</li>
+</ul>
+
+<h3>O fio condutor</h3>
+<p>Tudo nesta entrega sai de uma frase só: <b>um valor ADT vira memória com uma tag e os campos; o <code>match</code> vira ler a tag e saltar.</b>
+Ela aparece no slide 3 (como resposta curta), é detalhada nos slides 7–16 e volta no resumo do slide 21. Se alguém se perder, volte para essa frase.</p>
+
+<h3>Um exemplo só, do começo ao fim</h3>
+<p>Usamos sempre <code>Shape</code> / <code>Circle</code> / <code>area</code> (o mesmo das entregas anteriores) e uma <code>List</code> para mostrar padrão aninhado.
+É o arquivo <code>tests/fixtures/tac_adt.minic</code>, o mesmo da demonstração.</p>
+<pre>type Shape = Circle(int) | Rectangle(int, int);
+type List  = Cons(int, List) | Nil;
+
+int area(Shape s) {
+  match (s) {
+    Circle(r)       => { return r + r; }
+    Rectangle(w, h) => { return w + h; }
+  }
+  return 0;
+}</pre>
+
+<h3>Divisão entre os quatro (≈ 30 min)</h3>
+<table class="nw">
+  <tr><th>Quem</th><th>Slides</th><th>Bloco</th><th>Tempo</th></tr>
+  <tr><td><span class="who C">C</span> Cleber</td><td>1–6</td><td>Contexto: onde estávamos, o que é TAC, o gerador que recebemos, escopo</td><td>≈ 7 min 35 s</td></tr>
+  <tr><td><span class="who D">D</span> Davi</td><td>7–11</td><td>Construtores: layout de memória, instruções reaproveitadas, tradução do <code>Construct</code></td><td>≈ 7 min 40 s</td></tr>
+  <tr><td><span class="who E">E</span> Eduardo</td><td>12–16</td><td><code>match</code>: do interpretador para rótulos, esquema, regras de padrão, exemplos</td><td>≈ 7 min 40 s</td></tr>
+  <tr><td><span class="who L">L</span> Lucas</td><td>17–22</td><td>Habilitadores, trCond, demonstração <code>--tac</code>, testes, limitações e fechamento</td><td>≈ 7 min 25 s</td></tr>
+  <tr class="tot"><td colspan="3">Total</td><td>≈ 30 min</td></tr>
+</table>
+<p style="font-size:9pt;color:#57606a;">Cada um tem um bloco de conteúdo técnico próprio. Lucas tem um slide a mais, mas dois deles são curtos (limitações e encerramento),
+e ele também conduz a parte de perguntas no fim.</p>
+
+<table class="nw">
+  <tr><th>Slide</th><th>Tema</th><th>Quem</th><th>Tempo</th></tr>
+  <tr><td>1</td><td>Capa</td><td>C</td><td>20 s</td></tr>
+  <tr><td>2</td><td>Onde estávamos e o que falta</td><td>C</td><td>1 min 20 s</td></tr>
+  <tr><td>3</td><td>A linguagem que estamos traduzindo</td><td>C</td><td>1 min 10 s</td></tr>
+  <tr><td>4</td><td>Código de três endereços em um minuto</td><td>C</td><td>1 min 50 s</td></tr>
+  <tr><td>5</td><td>O gerador que recebemos</td><td>C</td><td>1 min 30 s</td></tr>
+  <tr><td>6</td><td>O que a Entrega 3 faz</td><td>C</td><td>1 min 25 s</td></tr>
+  <tr><td>7</td><td>Como um valor ADT existe na memória</td><td>D</td><td>1 min 50 s</td></tr>
+  <tr><td>8</td><td>Nenhuma instrução nova no TAC</td><td>D</td><td>1 min 25 s</td></tr>
+  <tr><td>9</td><td>A tabela de variantes do gerador</td><td>D</td><td>1 min 20 s</td></tr>
+  <tr><td>10</td><td>Traduzindo um construtor</td><td>D</td><td>1 min 40 s</td></tr>
+  <tr><td>11</td><td>Construtores aninhados e variantes sem payload</td><td>D</td><td>1 min 25 s</td></tr>
+  <tr><td>12</td><td>Do interpretador para o TAC</td><td>E</td><td>1 min 25 s</td></tr>
+  <tr><td>13</td><td>Esquema de tradução do <code>Statement::Match</code></td><td>E</td><td>1 min 50 s</td></tr>
+  <tr><td>14</td><td>Regras de cada padrão: <code>translate_pattern</code></td><td>E</td><td>1 min 25 s</td></tr>
+  <tr><td>15</td><td>Exemplo: <code>area(Shape s)</code></td><td>E</td><td>1 min 30 s</td></tr>
+  <tr><td>16</td><td>Padrões aninhados</td><td>E</td><td>1 min 30 s</td></tr>
+  <tr><td>17</td><td>Habilitadores</td><td>L</td><td>1 min 20 s</td></tr>
+  <tr><td>18</td><td>trCond conforme os slides do professor</td><td>L</td><td>1 min 50 s</td></tr>
+  <tr><td>19</td><td>Exemplo completo com <code>--tac</code></td><td>L</td><td>1 min 35 s</td></tr>
+  <tr><td>20</td><td>Testes</td><td>L</td><td>1 min 20 s</td></tr>
+  <tr><td>21</td><td>Limitações e próximos passos</td><td>L</td><td>1 min</td></tr>
+  <tr><td>22</td><td>Encerramento</td><td>L</td><td>20 s</td></tr>
+</table>
+
+<h3>Glossário rápido (para todos)</h3>
+<table>
+  <tr><th style="width:22%">Termo</th><th>O que é, em uma frase</th></tr>
+  <tr><td>TAC</td><td>Código de três endereços: cada instrução tem no máximo um resultado e dois operandos. É a representação intermediária entre a AST e o código de máquina.</td></tr>
+  <tr><td>Endereço</td><td>Qualquer coisa que uma instrução TAC lê ou escreve: variável do programa, constante ou temporário.</td></tr>
+  <tr><td>Temporário</td><td>Variável inventada pelo gerador para guardar um resultado intermediário (<code>temp1</code>, <code>temp2</code>…).</td></tr>
+  <tr><td>Rótulo (label)</td><td>Um nome para uma posição no código (<code>Label2:</code>). Saltos (<code>goto</code>, <code>if … goto</code>) vão para rótulos.</td></tr>
+  <tr><td>Tag</td><td>Número guardado na primeira palavra do objeto que diz qual variante ele é: <code>Circle</code> = 0, <code>Rectangle</code> = 1.</td></tr>
+  <tr><td>Deslocamento (offset)</td><td>Quantos bytes depois do começo do objeto está um dado. Tag em 0, primeiro campo em 8, segundo em 16.</td></tr>
+  <tr><td>Scrutinee</td><td>A expressão entre parênteses do <code>match</code>, o valor que está sendo testado (<code>s</code> em <code>match (s)</code>).</td></tr>
+  <tr><td>Binding</td><td>Nome que o padrão dá a um campo, como o <code>r</code> em <code>Circle(r)</code>. No TAC vira uma cópia <code>r := s[8]</code>.</td></tr>
+  <tr><td>trCond</td><td>Regra dos slides do professor que traduz uma condição em saltos: salta para o rótulo de falha se a condição for falsa.</td></tr>
+  <tr><td><code>@alloc</code></td><td>Nome da rotina de runtime que reserva memória. Recebe o tamanho em bytes e devolve o endereço do bloco.</td></tr>
+</table>
+
+<!-- ======================= SLIDE 1 ======================= -->
+<section class="slide">
+<div class="kick">Slide 1</div>
+<h2>Capa — Implementação de Tipos Algébricos e Pattern Matching em miniC</h2>
+<div class="meta"><span class="who C">Cleber</span> · Tempo: ≈ 20 s · Objetivo: apresentar o grupo e dizer em uma frase o que é a entrega</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p>Boa tarde. Nós somos o Cleber, o Davi, o Eduardo e o Lucas, e vamos apresentar a terceira entrega do nosso projeto: tipos algébricos e pattern matching no MiniC.</p>
+<p>Na primeira entrega a linguagem aprendeu a <b>escrever</b> esses tipos, na segunda aprendeu a <b>checar e executar</b>. Nesta terceira, a gente leva tudo isso até o
+<b>código de três endereços</b>, que é o passo antes de virar código de máquina. Como diz o subtítulo: TAC, construtores e match.</p>
+</div>
+
+<div class="box entender"><div class="t">Dica</div>
+<p>Não gaste tempo aqui. Se der vontade de explicar o que é ADT, guarde: o slide 3 faz isso com o exemplo.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Antes de mostrar o que é novo, deixa eu lembrar onde a gente parou."</p>
+</section>
+
+<!-- ======================= SLIDE 2 ======================= -->
+<section class="slide">
+<div class="kick">Slide 2</div>
+<h2>Onde estávamos e o que falta</h2>
+<div class="meta"><span class="who C">Cleber</span> · Tempo: ≈ 1 min 20 s · Objetivo: situar a Entrega 3 no pipeline do compilador</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>O MiniC tem duas saídas a partir do programa já checado (<code>Program&lt;Type&gt;</code>): o <b>interpretador</b>, que executa direto a árvore, e o
+<b>gerador de TAC</b>, que é o começo do caminho de compilação (depois viria RISC-V ou LLVM). Até a Entrega 2 os ADTs só existiam no interpretador.
+Esta entrega faz o gerador de TAC entender ADT e <code>match</code>. O interpretador não muda.</p>
+</div>
+
+<h4>Ordem de fala</h4>
+<ol><li>Os três cards de cima, da esquerda para a direita (uma frase cada).</li><li>O pipeline no meio, apontando a caixa amarela.</li><li>A nota de baixo como fechamento.</li></ol>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[cards de cima]</span> Só pra lembrar o caminho até aqui. Na <b>Entrega 1</b>, card da esquerda, o parser passou a reconhecer
+<code>type</code>, construtores e <code>match</code>, e a AST ganhou os nós pra isso. Na <b>Entrega 2</b>, card do meio, o <code>match</code> virou statement,
+o type checker passou a garantir que todo match cobre todas as variantes, e o interpretador passou a executar esses programas.</p>
+<p>E hoje, no card amarelo da direita, a <b>Entrega 3</b>: o gerador de código de três endereços. Construtores e <code>match</code> viram instruções simples, com memória, tag e saltos.</p>
+<p><span class="pt">[pipeline]</span> No meio está o pipeline do MiniC. O parser gera um programa sem tipos, o type checker anota os tipos,
+e a partir daí tem duas saídas. A caixa acesa, em amarelo, é a que a gente mexeu: o gerador de TAC, que depois alimentaria um backend como RISC-V ou LLVM.
+Como diz a linha de baixo, o interpretador continua existindo do lado; o TAC é o caminho do compilador.</p>
+<p><span class="pt">[nota]</span> Então, resumindo a nota: antes, um programa com ADT só rodava dentro do interpretador. Agora ele também é traduzido pra representação que vem antes do código de máquina.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Por que manter o interpretador?"</b> Ele continua sendo a forma de executar o programa hoje. O TAC ainda não tem quem o execute; serve de entrada para um backend.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "E qual é exatamente a linguagem que a gente precisa traduzir?"</p>
+</section>
+
+<!-- ======================= SLIDE 3 ======================= -->
+<section class="slide">
+<div class="kick">Slide 3</div>
+<h2>A linguagem que estamos traduzindo</h2>
+<div class="meta"><span class="who C">Cleber</span> · Tempo: ≈ 1 min 10 s · Objetivo: mostrar o exemplo único e fazer a pergunta que a entrega responde</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Este slide fixa o exemplo que vai aparecer até o fim. O ponto central é a pergunta do card amarelo: no interpretador, <code>Circle(3)</code> era um objeto Rust
+(<code>Value::Adt</code>) com nome da variante e lista de valores. No TAC não existe objeto, só variáveis, constantes, temporários, leitura/escrita de memória e saltos.
+Então é preciso <b>decidir uma representação</b>. A resposta (nota de baixo) é o fio condutor da apresentação inteira.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[código, esquerda]</span> Esse é o exemplo que vai acompanhar a apresentação toda. Na primeira linha, em amarelo, o <code>type</code> declara que um
+<code>Shape</code> pode ser um <code>Circle</code> com um inteiro ou um <code>Rectangle</code> com dois. Em azul, a função <code>area</code> usa <code>match</code>
+pra descobrir qual forma o <code>s</code> tem e pegar os campos. E em verde, na <code>main</code>, o construtor <code>Circle(3)</code> monta um valor.
+Os três cardzinhos embaixo resumem: o type declara, o construtor monta, o match descobre.</p>
+<p><span class="pt">[card amarelo, direita]</span> E aqui está a pergunta desta entrega. Sem interpretador, <b>o que é um <code>Circle(3)</code>?</b> E como o <code>match</code> descobre
+qual variante ele é? No interpretador era fácil, era um objeto Rust. Mas no TAC não tem objeto nenhum: só variáveis, constantes, temporários, memória e saltos.</p>
+<p><span class="pt">[nota]</span> A resposta curta, que é a ideia da entrega inteira: um valor ADT vira um <b>bloco de memória com uma tag e os campos</b>.
+E o <code>match</code> vira <b>ler a tag e saltar</b>. Todo o resto da apresentação é detalhe dessa frase.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Pra falar de saltos e memória, vale um minuto sobre o que é o TAC."</p>
+</section>
+
+<!-- ======================= SLIDE 4 ======================= -->
+<section class="slide">
+<div class="kick">Slide 4</div>
+<h2>Código de três endereços em um minuto</h2>
+<div class="meta"><span class="who C">Cleber</span> · Tempo: ≈ 1 min 50 s · Objetivo: dar o vocabulário de TAC que os próximos slides usam</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>TAC quebra qualquer expressão em passos com no máximo três "endereços" (um destino e dois operandos). O que era implícito numa expressão grande
+vira temporário explícito. O IR do repositório (<code>src/ir/tac.rs</code>) já tinha todas as instruções da tabela; a terceira coluna antecipa para que cada uma vai servir.
+Vale apontar duas em especial: <b>escrita indexada</b> <code>x[i] := y</code> e <b>leitura indexada</b> <code>x := y[i]</code>, que são o acesso à memória que os ADTs vão usar.</p>
+</div>
+
+<h4>Ordem de fala</h4>
+<ol><li>Definição (card de cima à esquerda).</li><li>Exemplo do professor (direita) — ver a ideia funcionando.</li><li>Endereços (card de cima à direita).</li><li>Tabela, linha por linha, ligando cada instrução ao seu uso.</li><li>Nota.</li></ol>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[definição]</span> Código de três endereços é uma representação em que cada instrução usa <b>no máximo três endereços</b>: um resultado e até dois operandos.
+Tudo que é intermediário fica explícito em temporários novos.</p>
+<p><span class="pt">[exemplo, direita]</span> O exemplo dos slides do professor mostra isso: <code>x = (a + b) + c</code> vira três instruções. Primeiro <code>t1</code> recebe
+<code>a + b</code>, depois <code>t2</code> recebe <code>t1 + c</code>, e só então o <code>x</code> recebe o <code>t2</code>. Nenhuma instrução faz duas contas ao mesmo tempo.</p>
+<p><span class="pt">[endereços]</span> E esses "endereços" podem ser três coisas: uma variável do programa, como o <code>s</code>, uma constante, como o 8, ou um temporário, como o <code>temp1</code>.
+Cada um carrega o seu tipo do MiniC.</p>
+<p><span class="pt">[tabela]</span> Na tabela estão as instruções que já existiam no arquivo <code>tac.rs</code>, e na última coluna pra que cada uma vai servir hoje.
+Cópia e operação binária, pros bindings e pro corpo dos braços. O <code>goto</code>, pra sair de um braço. O salto relacional, <code>if a != b goto L</code>, pra testar a tag.
+<code>param</code> e <code>call</code>, pra alocar memória. E as duas que importam mais: a <b>escrita indexada</b>, <code>x[i] := y</code>, que grava a tag e os campos,
+e a <b>leitura indexada</b>, <code>x := y[i]</code>, que lê de volta. Por fim, rótulo e return.</p>
+<p><span class="pt">[nota]</span> O ponto, como diz a nota: o TAC não tem tipo composto nem objeto. Então ADT e <code>match</code> precisam ser <b>reescritos</b> só com essas peças.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"O <code>i</code> de <code>x[i]</code> é índice ou bytes?"</b> Bytes. É a mesma convenção do comentário de exemplo em <code>tac.rs</code>, que calcula <code>i * 8</code> antes de acessar o array.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Isso é o TAC em geral. Agora, o que o gerador do repositório já fazia quando a gente pegou."</p>
+</section>
+
+<!-- ======================= SLIDE 5 ======================= -->
+<section class="slide">
+<div class="kick">Slide 5</div>
+<h2>O gerador que recebemos (src/codegen/tac_code_gen.rs)</h2>
+<div class="meta"><span class="who C">Cleber</span> · Tempo: ≈ 1 min 30 s · Objetivo: mostrar o ponto de partida e os dois problemas encontrados</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>O gerador base do professor traduzia só um pedaço do MiniC; o resto era <code>todo!()</code> (o programa entra em pânico se chegar ali).
+Dois problemas afetavam diretamente os ADTs: (1) <code>translate_program</code> só traduzia a <code>main</code>, mas os <code>match</code> ficam em outras funções;
+(2) o teste do professor, <code>test_if_else_with_relational_condition</code>, falhava, porque o código gerava condições com dois rótulos enquanto os slides de TAC usam um rótulo só.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[listas, esquerda]</span> Esse é o gerador que veio no repositório. Na lista verde, o que ele já traduzia: atribuição, bloco, <code>if</code> com <code>else</code>,
+chamada como statement, soma e os operadores lógicos. Na lista vermelha, o que caía em <code>todo!()</code>, ou seja, o programa simplesmente para se chegar ali.
+Entre eles, declaração com tipo, <code>return</code>, <code>while</code>, as outras operações aritméticas… e no final, em branco, os dois que são nossos: <b>Construct</b> e <b>Match</b>.</p>
+<p><span class="pt">[Card 1]</span> Além disso, a gente achou dois problemas. O primeiro: o <code>translate_program</code> procurava a <code>main</code> e ignorava todas as outras funções.
+Só que é justamente fora da <code>main</code> que ficam os <code>match</code>, como a nossa <code>area</code>. Então mesmo que a gente traduzisse o <code>match</code>, ele nunca apareceria.</p>
+<p><span class="pt">[Card 2 + terminal]</span> O segundo: o teste que o professor deixou no repositório falhava, como dá pra ver no terminal embaixo.
+O teste e os slides de TAC traduzem condição com <b>um rótulo só</b>, o do caso falso, com o operador negado. O código ainda usava dois rótulos. A gente volta nisso no slide 18.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Com esse ponto de partida, aqui está o que a entrega faz."</p>
+</section>
+
+<!-- ======================= SLIDE 6 ======================= -->
+<section class="slide">
+<div class="kick">Slide 6</div>
+<h2>O que a Entrega 3 faz</h2>
+<div class="meta"><span class="who C">Cleber</span> · Tempo: ≈ 1 min 25 s · Objetivo: dar o mapa da apresentação e o critério de escopo; passar para o Davi</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Os quatro cards são a agenda técnica e já dizem quem apresenta cada parte. O critério de escopo foi combinado com o grupo: implementar só o que ADT e pattern matching
+precisam. Os habilitadores (card 03) entraram porque sem eles nenhum programa com ADT seria traduzível. O que o MiniC base já não suportava continua igual.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[Card 01]</span> A entrega tem quatro partes. As duas primeiras, em amarelo, são o que é novo de verdade. Primeiro, os <b>construtores</b>: <code>Circle(3)</code> vira
+alocação de memória, gravação da tag e gravação dos campos. Quem explica é o Davi.</p>
+<p><span class="pt">[Card 02]</span> Segundo, o <b><code>match</code></b>: cada braço vira testes de tag com um rótulo de falha, e o corpo termina com um <code>goto</code> pro fim. Essa parte é do Eduardo.</p>
+<p><span class="pt">[Cards 03 e 04]</span> Os dois cards cinza são o suporte. Os <b>habilitadores</b>: <code>Decl</code>, <code>return</code> e traduzir todas as funções, o mínimo pra
+um programa com ADT passar de ponta a ponta. E a <b>correção do trCond</b>, pra seguir os slides do professor, mais a flag <code>--tac</code> pra ver o resultado. Essas duas são do Lucas.</p>
+<p><span class="pt">[notas de baixo]</span> E o critério que a gente usou, na nota da esquerda: implementar só o que tipos algébricos e pattern matching precisam.
+O que o MiniC base já não suportava no TAC, na nota da direita, como <code>while</code> ou multiplicação, continua como estava.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — escopo</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd>Traduzir ADT e <code>match</code>, e só os habilitadores sem os quais esses programas não seriam traduzíveis (<code>Decl</code>, <code>return</code>, todas as funções, trCond).</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Completar o gerador base inteiro (<code>while</code>, <code>*</code>, chamadas em expressão, arrays).</dd>
+<dt>POR QUE ASSIM</dt><dd>O enunciado da entrega é sobre ADT e pattern matching; o resto é trabalho do MiniC base.</dd>
+<dt>POR QUE É BOM</dt><dd>A mudança fica pequena e fácil de revisar, e cada linha nova tem relação direta com a funcionalidade apresentada.</dd>
+</dl></div>
+
+<p class="trans"><b>Transição (passa para o Davi) →</b> "Então vamos começar pelos construtores. Davi, contigo."</p>
+</section>
+
+<!-- ======================= SLIDE 7 ======================= -->
+<section class="slide">
+<div class="kick">Slide 7</div>
+<h2>Como um valor ADT existe na memória</h2>
+<div class="meta"><span class="who D">Davi</span> · Tempo: ≈ 1 min 50 s · Objetivo: fixar o layout que todo o resto usa</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Esta é a decisão mais importante da entrega. Todo valor ADT é um bloco de palavras de 8 bytes. A primeira palavra (deslocamento 0) é a <b>tag</b>: o índice da
+variante na ordem em que foi declarada. Depois vêm os campos: campo 0 no deslocamento 8, campo 1 no 16 — em geral, campo <code>i</code> em <code>8·(i+1)</code>.
+Uma variável do tipo <code>Shape</code> guarda o <b>endereço</b> desse bloco. Se um campo é ele mesmo um ADT (o <code>tail</code> de um <code>Cons</code>), o campo guarda o endereço do outro bloco;
+é isso que permite listas. O <code>None</code> do diagrama supõe <code>type Option = Some(int) | None</code>: <code>None</code> é a segunda variante, tag 1, sem campos.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p>Obrigado, Cleber. Então, a primeira coisa que a gente precisou decidir foi: como um valor ADT existe na memória? Esse desenho da esquerda é a resposta.</p>
+<p><span class="pt">[diagrama, esquerda]</span> Cada caixinha é uma palavra de 8 bytes, e o número pequeno em cima é o deslocamento, quantos bytes depois do começo ela está.
+A primeira caixa, em amarelo, é sempre a <b>tag</b>. O <code>Circle(3)</code> ocupa duas palavras: a tag 0 e o campo 3. O <code>Rectangle(2, 5)</code> ocupa três: tag 1, e os campos 2 e 5,
+nos deslocamentos 8 e 16. E o <code>None</code>, que não tem campo, é só a tag.</p>
+<p><span class="pt">[Card 1]</span> Essa tag é só o índice da variante na ordem da declaração: <code>Circle</code> veio primeiro, é 0; <code>Rectangle</code> veio depois, é 1. É esse número que o <code>match</code> vai ler.</p>
+<p><span class="pt">[Card 2]</span> Os campos vêm logo depois da tag, um por palavra: o campo <code>i</code> fica em <code>8 vezes i mais 1</code>. É a mesma convenção de multiplicar por 8 que já aparece no comentário de exemplo do <code>tac.rs</code>.</p>
+<p><span class="pt">[Card 3 + lista embaixo]</span> E quando um campo é outro ADT, ele guarda o <b>endereço</b> do outro bloco. É o caso da lista ali embaixo: <code>Cons(1, Cons(2, Nil))</code>
+são três blocos, e o último campo de cada <code>Cons</code> é uma seta pro próximo, até o <code>Nil</code>. É isso que torna tipos recursivos possíveis: o bloco tem tamanho fixo, porque guarda um endereço e não a lista inteira.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — layout uniforme de 8 bytes</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd>Toda palavra tem 8 bytes, a tag fica no deslocamento 0 e o campo <code>i</code> em <code>8·(i+1)</code>, qualquer que seja o tipo do campo.</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Calcular o tamanho de cada campo pelo tipo (1 byte para <code>bool</code>, 4 para <code>int</code>…) e alinhar.</dd>
+<dt>POR QUE ASSIM</dt><dd>Inteiro, float, booleano e endereço cabem em 8 bytes. O deslocamento de um campo depende só da posição dele, não do tipo dos anteriores.</dd>
+<dt>POR QUE É BOM</dt><dd>A regra cabe em uma linha (<code>field_offset</code>), e construtor e <code>match</code> usam exatamente a mesma conta, então não tem como discordarem.</dd>
+</dl></div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Tags de tipos diferentes se repetem (Circle e Cons são 0). Isso não confunde?"</b> Não, porque a tag só é comparada dentro de um <code>match</code>, e o type checker da Entrega 2 garante
+que todo padrão tem o mesmo tipo do scrutinee. Um <code>match</code> sobre <code>Shape</code> nunca vê um <code>Cons</code>.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "E o bom é que pra montar e ler esse bloco a gente não precisou inventar nenhuma instrução."</p>
+</section>
+
+<!-- ======================= SLIDE 8 ======================= -->
+<section class="slide">
+<div class="kick">Slide 8</div>
+<h2>Nenhuma instrução nova no TAC</h2>
+<div class="meta"><span class="who D">Davi</span> · Tempo: ≈ 1 min 25 s · Objetivo: mostrar que o IR não mudou e justificar <code>@alloc</code></div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Cada necessidade dos ADTs foi mapeada numa instrução que já existia em <code>tac.rs</code>. A única coisa sem equivalente direto era reservar memória; resolvemos tratando
+isso como uma <b>chamada</b> a uma rotina de runtime chamada <code>@alloc</code>, que recebe o tamanho em bytes por <code>param</code> e devolve o endereço.
+O <code>@</code> no nome é proposital: o parser do MiniC não aceita identificador começando com <code>@</code>, então nenhuma função do usuário colide com ela.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[tabela]</span> Nessa tabela, na primeira coluna, o que a gente precisa fazer; na segunda, a instrução que <b>já existia</b>; e na terceira, como ela aparece no TAC gerado.
+Pra reservar memória, <code>param</code> e <code>call</code>: <code>param 24</code>, e o temporário recebe o resultado da chamada. Pra gravar a tag e os campos, o <code>Store</code>,
+a escrita indexada. Pra ler, o <code>Load</code>. Pra decidir a variante, o salto relacional, que compara a tag. E pra sair do braço, o <code>goto</code> e o rótulo.
+Então o arquivo do IR ficou igual; ninguém que dependa dele precisa mudar.</p>
+<p><span class="pt">[card esquerda]</span> A única decisão aqui foi a alocação. A gente podia criar uma instrução <code>Alloc</code> nova, mas aí teria que mexer no IR e em todo backend futuro.
+Tratando como uma chamada a uma rotina, a gente reaproveita <code>param</code> e <code>call</code>, que qualquer backend já precisa saber gerar de qualquer forma.</p>
+<p><span class="pt">[card direita]</span> E o nome tem um <code>@</code> por um motivo: identificador no MiniC não pode começar com <code>@</code>. Então nenhuma função que o usuário escreva consegue
+se chamar <code>@alloc</code>, e essa chamada nunca colide com o programa.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — alocação como chamada</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd><code>param tamanho</code> + <code>t := call @alloc, 1</code>.</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Uma nova variante <code>Instruction::Alloc</code> no IR.</dd>
+<dt>POR QUE ASSIM</dt><dd>Toda instrução nova precisa ser tratada por quem consome o IR. Uma chamada já é tratada.</dd>
+<dt>POR QUE É BOM</dt><dd>Zero mudança no IR; o backend só precisa fornecer uma rotina <code>@alloc</code> (um <code>malloc</code>, por exemplo).</dd>
+</dl></div>
+
+<p class="trans"><b>Transição →</b> "Pra gerar essas instruções, o gerador precisa saber a tag e os campos de cada variante. Isso fica numa tabela."</p>
+</section>
+
+<!-- ======================= SLIDE 9 ======================= -->
+<section class="slide">
+<div class="kick">Slide 9</div>
+<h2>A tabela de variantes do gerador</h2>
+<div class="meta"><span class="who D">Davi</span> · Tempo: ≈ 1 min 20 s · Objetivo: mostrar de onde o gerador tira tag e tipos dos campos</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>O <code>Environment</code> do gerador (que já guardava os contadores de rótulo e de temporário) ganhou um mapa <code>variants</code>: nome da variante → (tag, tipos dos campos).
+Ele é montado uma vez em <code>with_types</code>, a partir das declarações <code>type</code> do programa: para cada ADT, enumera as variantes, e o índice vira a tag.
+O <code>enumerate</code> recomeça em cada ADT, por isso <code>Cons</code> também é 0. O <code>new()</code> antigo continua existindo (chama <code>with_types</code> com lista vazia) para o teste do professor, que usa <code>Environment::new()</code>, continuar compilando.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[código, faixa amarela]</span> No código, o <code>Environment</code> é a estrutura que o gerador carrega enquanto traduz. Ele já tinha os contadores de rótulo e de temporário.
+A gente adicionou só esse campo, em amarelo: o <code>variants</code>, um mapa do nome da variante pra tag e pros tipos dos campos.</p>
+<p><span class="pt">[código, faixa verde]</span> Em verde, como ele é montado: pra cada tipo declarado, o <code>enumerate</code> numera as variantes na ordem, e esse número vira a tag.
+Por isso, na tabela da direita, <code>Circle</code> é 0, <code>Rectangle</code> é 1, e na lista o <code>Cons</code> volta a ser 0 e o <code>Nil</code> é 1.</p>
+<p><span class="pt">[card do meio]</span> E dá pra indexar só pelo nome da variante porque, desde a Entrega 2, o nome de uma variante é único no programa inteiro. A mesma regra que simplificou o checker simplifica o gerador.</p>
+<p><span class="pt">[nota]</span> Os tipos dos campos servem pra dar o tipo certo a cada endereço que a gente lê da memória: o <code>r</code> lido de um <code>Circle</code> é um <code>int</code>, o tail de um <code>Cons</code> é uma <code>List</code>.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Por que não reaproveitar o TypeInfo do checker?"</b> O checker não entrega o TypeInfo para frente; ele devolve o <code>Program&lt;Type&gt;</code>, que já tem a lista de <code>AdtDecl</code>.
+Montar o mapa a partir dela são cinco linhas e não acopla o gerador ao checker.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Com a tabela pronta, dá pra traduzir um construtor."</p>
+</section>
+
+<!-- ======================= SLIDE 10 ======================= -->
+<section class="slide">
+<div class="kick">Slide 10</div>
+<h2>Traduzindo um construtor</h2>
+<div class="meta"><span class="who D">Davi</span> · Tempo: ≈ 1 min 40 s · Objetivo: mostrar a regra, o código e o TAC lado a lado</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>A regra no topo está no estilo das regras <code>trExpr</code> dos slides do professor: traduzir <code>V(e1, …, en)</code> devolve um temporário <code>t</code> e uma lista de instruções:
+primeiro as instruções de cada argumento (<code>I1 … In</code>), depois a alocação de <code>8·(n+1)</code> bytes, depois a gravação da tag e de cada campo.
+No código, as três faixas coloridas correspondem a esses três passos. No exemplo, <code>Rectangle(2, 5)</code> tem 2 campos, então são 24 bytes; a tag é 1.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[regra, topo esquerda]</span> Aqui está a regra de tradução, escrita do mesmo jeito que as regras dos slides do professor. Traduzir um construtor com <code>n</code> argumentos
+devolve um temporário <code>t</code> e as instruções: primeiro as instruções de cada argumento; depois aloca <code>8 vezes n mais 1</code> bytes, que é uma palavra pra tag e uma pra cada campo;
+e por fim grava a tag no 0 e cada argumento no seu deslocamento.</p>
+<p><span class="pt">[código]</span> O código faz exatamente isso, nas três cores. Em amarelo, avalia cada argumento e guarda o endereço do resultado. Em verde, cria o temporário do objeto e
+emite o <code>param</code> com o tamanho e a chamada ao <code>@alloc</code>. Em azul, grava a tag no deslocamento 0 e depois cada campo no seu deslocamento. No fim devolve o temporário.</p>
+<p><span class="pt">[direita]</span> E o resultado, pra <code>Rectangle(2, 5)</code>: <code>param 24</code>, porque são três palavras; <code>temp1</code> recebe o endereço alocado; aí <code>temp1[0]</code> recebe 1, que é a tag,
+e os campos 2 e 5 vão pro 8 e pro 16. A última linha, <code>s := temp1</code>, já é o <code>Decl</code>, que só copia o endereço pra variável.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Por que avaliar os argumentos antes de alocar?"</b> É a ordem natural da regra: o objeto só existe quando já tem tudo para guardar. E com construtores aninhados
+isso faz o de dentro ficar pronto primeiro, como mostra o próximo slide.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "E quando um construtor tem outro construtor dentro?"</p>
+</section>
+
+<!-- ======================= SLIDE 11 ======================= -->
+<section class="slide">
+<div class="kick">Slide 11</div>
+<h2>Construtores aninhados e variantes sem payload</h2>
+<div class="meta"><span class="who D">Davi</span> · Tempo: ≈ 1 min 25 s · Objetivo: mostrar que a regra compõe e explicar o custo de <code>None</code>; passar para o Eduardo</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Como os argumentos são traduzidos antes da alocação externa, <code>Cons(1, Cons(2, Nil))</code> gera os blocos de dentro para fora: primeiro <code>Nil</code> (temp1), depois
+<code>Cons(2, Nil)</code> (temp2, que guarda temp1 no campo de 16), depois o <code>Cons</code> de fora (temp3). As três faixas do terminal são esses três blocos.
+Variantes sem campo também são alocadas (8 bytes, só tag). Isso tem custo, mas deixa a representação uniforme: o <code>match</code> sempre faz <code>a[0]</code>.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[terminal, esquerda]</span> Pra lista <code>Cons(1, Cons(2, Nil))</code>, a mesma regra aplicada três vezes. As faixas coloridas são os três blocos.
+Em vermelho, o <code>Nil</code>: 8 bytes, só a tag 1. Em azul, o <code>Cons(2, Nil)</code>: 24 bytes, tag 0, o 2 no campo de 8, e no 16 o <code>temp1</code>, que é o endereço do <code>Nil</code>.
+E em amarelo, o <code>Cons</code> de fora, que guarda o <code>temp2</code>.</p>
+<p><span class="pt">[Card 1]</span> Isso acontece porque os argumentos são traduzidos antes da alocação de fora. Quando o <code>Cons</code> de fora é montado, o endereço do de dentro já está pronto num temporário. A gente não precisou de nenhum caso especial pra aninhamento.</p>
+<p><span class="pt">[Card 2]</span> E as variantes sem payload, como <code>None</code> e <code>Nil</code>, também são alocadas: ocupam 8 bytes, só com a tag. Embaixo do card está o TAC de um <code>None</code>.</p>
+<p><span class="pt">[decisão]</span> Isso foi uma decisão consciente: todo valor ADT é um endereço, e o <code>match</code> sempre lê a tag em <code>a[0]</code>, sem exceção. O custo é uma alocação por <code>None</code>; o próximo passo seria guardar a tag direto no lugar do endereço.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — variante sem campo também vira bloco</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd>Alocar 8 bytes para <code>None</code>/<code>Nil</code> e gravar só a tag.</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Representar a variante sem campo pela própria tag, sem bloco (valor imediato).</dd>
+<dt>POR QUE ASSIM</dt><dd>Com valor imediato, o <code>match</code> teria que primeiro descobrir se tem um número ou um endereço na mão antes de ler a tag.</dd>
+<dt>POR QUE É BOM</dt><dd>Um caminho só para todo valor ADT. O custo (uma alocação pequena) está marcado no código como simplificação consciente, com o caminho de melhoria.</dd>
+</dl></div>
+
+<p class="trans"><b>Transição (passa para o Eduardo) →</b> "Então é assim que um valor é montado. Pra ler e decidir com ele, o Eduardo mostra o <code>match</code>."</p>
+</section>
+
+<!-- ======================= SLIDE 12 ======================= -->
+<section class="slide">
+<div class="kick">Slide 12</div>
+<h2>Do interpretador para o TAC: o laço vira rótulos</h2>
+<div class="meta"><span class="who E">Eduardo</span> · Tempo: ≈ 1 min 25 s · Objetivo: ligar o que a turma já viu na Entrega 2 com a tradução nova</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>O interpretador da Entrega 2 <b>executa</b> o <code>match</code>: percorre os braços, testa o padrão contra o valor que tem na mão, e no primeiro que casa declara os bindings e roda o corpo.
+O gerador não tem o valor (ele só existe quando o programa rodar); então precisa <b>emitir código</b> que faça esse teste depois. Cada pedaço do laço vira uma estrutura de TAC:
+o teste vira "ler a tag + salto se diferente"; declarar bindings vira cópias; o <code>return result</code> do laço vira <code>goto L_end</code>.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p>Valeu, Davi. Pra explicar o <code>match</code>, eu queria partir do que a gente já mostrou na entrega passada.</p>
+<p><span class="pt">[esquerda, vermelho]</span> À esquerda está o <code>match</code> no interpretador. Ele avalia o scrutinee, e aí faz um <code>for</code> pelos braços. Na faixa amarela, testa se o padrão casa;
+se não casar, <code>continue</code>, vai pro próximo. Em verde, se casou, declara os bindings e executa o corpo. Em azul, retorna. Ou seja, ele <b>decide enquanto executa</b>, porque tem o valor na mão.</p>
+<p><span class="pt">[direita, verde]</span> O gerador não tem o valor; ele só existe quando o programa rodar. Então a decisão vira código. À direita: o scrutinee é calculado uma vez no <code>a</code>.
+Em amarelo, lê a tag e, se for diferente da do braço, salta pro <code>L_next1</code>, o próximo braço. Em verde, os bindings e o corpo. Em azul, <code>goto L_end</code>. E o próximo braço repete o padrão.</p>
+<p><span class="pt">[três cards de baixo]</span> Os cards de baixo fazem essa ponte: o <code>match_pattern</code> com <code>continue</code> vira ler a tag e um <code>if</code> que salta. Declarar bindings e executar
+vira cópias seguidas do corpo traduzido. E o <code>return</code> do laço vira <code>goto L_end</code>.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Formalizando isso, este é o esquema completo."</p>
+</section>
+
+<!-- ======================= SLIDE 13 ======================= -->
+<section class="slide">
+<div class="kick">Slide 13</div>
+<h2>Esquema de tradução do Statement::Match</h2>
+<div class="meta"><span class="who E">Eduardo</span> · Tempo: ≈ 1 min 50 s · Objetivo: explicar os 7 passos e mostrar que o código os segue</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Os 7 passos à esquerda são a regra. O scrutinee é traduzido uma vez só (se fosse <code>match (f(x))</code>, <code>f</code> seria chamada uma vez, como no interpretador).
+<code>L_end</code> é criado antes dos braços, e cada braço ganha o seu <code>L_next</code>. Os testes do padrão saltam para <code>L_next</code> ao falhar; se passam, vêm os bindings,
+o corpo e <code>goto L_end</code>. O último <code>L_next</code> cai direto em <code>L_end</code>: nenhum valor válido chega ali, porque o checker da Entrega 2 garante exaustividade.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[passos, esquerda]</span> O esquema tem sete passos. Primeiro, traduz o scrutinee <b>uma vez</b> e guarda o endereço em <code>a</code>. Segundo, cria o rótulo do fim, o <code>L_end</code>.
+Terceiro, pra cada braço, em ordem, cria um <code>L_next</code>, que é pra onde a gente pula se esse braço não servir. Quarto, emite os testes do padrão, e qualquer teste que falhe vai pro <code>L_next</code>.
+Quinto, em verde, se todos passaram, os bindings e depois o corpo do braço. Sexto, <code>goto L_end</code> e o rótulo <code>L_next</code>, que é onde começa o próximo braço. E sétimo, depois do último braço, o <code>L_end</code>.</p>
+<p><span class="pt">[código, direita]</span> O código segue isso linha por linha. Em amarelo, o scrutinee traduzido uma vez. Em azul, o <code>label_end</code> criado antes do laço. E em verde, o laço:
+novo <code>label_next</code>, chama o <code>translate_pattern</code>, que é o próximo slide, junta os bindings, o corpo, o <code>goto</code> e o rótulo. E fora do laço, o rótulo do fim.</p>
+<p><span class="pt">[nota]</span> Duas observações da nota. O último <code>L_next</code> cai direto no <code>L_end</code>: como o checker garante exaustividade, nenhum valor válido chega ali, então não precisa de erro.
+E o scrutinee uma vez só é a mesma semântica do interpretador: <code>match (f(x))</code> chama <code>f</code> uma vez.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — um rótulo de falha por braço</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd>Cada braço tem um único <code>L_next</code>; qualquer teste que falhe, em qualquer profundidade do padrão, salta para ele.</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Árvore de decisão (ler a tag uma vez e despachar para o braço certo) ou um rótulo por subpadrão.</dd>
+<dt>POR QUE ASSIM</dt><dd>É a mesma ideia do trCond do professor (um rótulo de falha), aplicada ao padrão. Segue a semântica "primeiro braço que casa" do interpretador.</dd>
+<dt>POR QUE É BOM</dt><dd>Tradução direta e fácil de conferir contra o interpretador. A árvore de decisão fica como otimização futura (slide 21).</dd>
+</dl></div>
+
+<p class="trans"><b>Transição →</b> "Falta ver o que cada tipo de padrão gera. Isso é o <code>translate_pattern</code>."</p>
+</section>
+
+<!-- ======================= SLIDE 14 ======================= -->
+<section class="slide">
+<div class="kick">Slide 14</div>
+<h2>Regras de cada padrão: translate_pattern</h2>
+<div class="meta"><span class="who E">Eduardo</span> · Tempo: ≈ 1 min 25 s · Objetivo: mostrar a regra por tipo de padrão e por que testes e bindings ficam separados</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>São três tipos de padrão: <code>_</code> (wildcard), <code>x</code> (binding) e <code>V(p1, …, pn)</code> (variante). Wildcard e binding nunca falham, então não geram teste.
+A variante lê a tag e salta se for diferente. Depois, para cada campo: se o subpadrão é <code>_</code>, nada; se é um nome, binding <code>x := a[8·(i+1)]</code>; se é outra variante,
+carrega o campo num temporário e chama a função recursivamente sobre ele. A função escreve os <b>testes</b> numa lista e os <b>bindings</b> em outra; o braço emite todos os testes primeiro.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[tabela, esquerda]</span> A tabela resume o que cada padrão gera, contra o endereço <code>a</code> e o rótulo de falha <code>Lf</code>. O <code>_</code> não gera nada, aceita qualquer coisa.
+O <code>x</code> também não testa nada, só copia: <code>x := a</code>. A variante é o caso interessante: lê a tag em <code>a[0]</code> e, se for diferente da tag da variante, salta pro rótulo de falha.
+E pros campos dela: se o campo é um nome, vira um binding lendo da memória; se o campo é outra variante, carrega o campo num temporário e repete a regra nele.</p>
+<p><span class="pt">[código, direita]</span> No código, as mesmas cores. O verde de cima é o binding simples. Em amarelo, o teste da tag: um <code>Load</code> da posição 0 e um salto relacional com <code>!=</code>.
+O verde de baixo é o binding de um campo, com o <code>Load</code> no deslocamento. E em azul o subpadrão variante: carrega o campo num temporário novo e chama o próprio <code>translate_pattern</code> de novo.</p>
+<p><span class="pt">[card de baixo]</span> E um detalhe importante: a função mantém <b>duas listas separadas</b>. Os testes vão direto pra saída, e os bindings ficam guardados à parte. Só depois que todos os testes do braço passaram os bindings são emitidos.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Por que não emitir cada binding na hora?"</b> Porque um teste mais adiante pode falhar e pular para o próximo braço. Com os bindings no fim, um braço que falha nunca escreve variável nenhuma (o slide 16 mostra isso).</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Vamos ver isso no nosso exemplo, a função <code>area</code>."</p>
+</section>
+
+<!-- ======================= SLIDE 15 ======================= -->
+<section class="slide">
+<div class="kick">Slide 15</div>
+<h2>Exemplo: area(Shape s)</h2>
+<div class="meta"><span class="who E">Eduardo</span> · Tempo: ≈ 1 min 30 s · Objetivo: ler o TAC real da <code>area</code> com a turma</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Saída real de <code>minic --tac</code>. Os rótulos: <code>Label1</code> é o <code>L_end</code> (criado primeiro, por isso tem o número menor), <code>Label2</code> é o <code>L_next</code> do braço <code>Circle</code>
+e <code>Label3</code> o do braço <code>Rectangle</code>. O <code>goto Label1</code> logo depois de um <code>return</code> nunca executa, mas vem da regra geral do braço; não muda o resultado.
+O <code>Label3</code> logo antes de <code>Label1</code> é o "último L_next cai no L_end".</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[esquerda]</span> À esquerda a <code>area</code>, com os dois braços. À direita, o TAC que o nosso gerador produz pra ela, com as mesmas cores da legenda: amarelo é teste de tag, verde é binding, azul é corpo, vermelho é salto e rótulo.</p>
+<p><span class="pt">[terminal, de cima pra baixo]</span> Primeiro braço, o <code>Circle</code>. Em amarelo, <code>temp1</code> recebe a tag do <code>s</code>, que está em <code>s[0]</code>. Se ela for diferente de 0, que é a tag do <code>Circle</code>,
+pula pro <code>Label2</code>. Se não pulou, é um círculo: em verde, o <code>r</code> recebe <code>s[8]</code>, o primeiro campo. Em azul, o corpo: soma e <code>return</code>. E o <code>goto Label1</code> pro fim.</p>
+<p>No <code>Label2</code> começa o segundo braço, exatamente igual, mas comparando com a tag 1 e lendo dois campos, o <code>w</code> do 8 e o <code>h</code> do 16.</p>
+<p><span class="pt">[card "como ler"]</span> Como diz o card, o <code>Label1</code> é o fim do <code>match</code>, e foi criado primeiro, por isso tem o menor número. E o <code>return</code> dentro do braço vira simplesmente <code>return temp2</code>: sai da função, igual um <code>return</code> dentro de um <code>if</code>.
+O <code>goto</code> depois do <code>return</code> nunca executa, mas sai da regra geral do braço, e não muda nada no resultado.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Por que não remover o goto morto?"</b> Isso é trabalho de uma etapa de otimização (eliminação de código morto). Mantendo a regra uniforme, o gerador fica mais simples e a saída mais previsível para os testes.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Esse foi um padrão de um nível. Agora o caso mais difícil: padrão dentro de padrão."</p>
+</section>
+
+<!-- ======================= SLIDE 16 ======================= -->
+<section class="slide">
+<div class="kick">Slide 16</div>
+<h2>Padrões aninhados: Cons(_, Cons(x, _))</h2>
+<div class="meta"><span class="who E">Eduardo</span> · Tempo: ≈ 1 min 30 s · Objetivo: mostrar a recursão, o rótulo único e por que bindings sem escopo são seguros; passar para o Lucas</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>O padrão <code>Cons(_, Cons(x, _))</code> só casa com lista de pelo menos dois elementos e pega o segundo. Gera dois testes de tag: o de fora (<code>l[0]</code>) e o de dentro
+(depois de carregar o tail <code>l[16]</code> em <code>temp6</code>, lê <code>temp6[0]</code>). Os dois saltam para o mesmo <code>Label5</code>. O binding <code>x := temp6[8]</code> só vem depois dos dois testes.
+No TAC não há escopo, então <code>x</code> é uma variável comum; isso é seguro porque a Entrega 2 proíbe sombreamento — nenhum binding tem o nome de uma variável visível.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[código, esquerda em cima]</span> Essa função devolve o segundo elemento da lista, se existir. O padrão <code>Cons(_, Cons(x, _))</code> tem um <code>Cons</code> dentro de outro.</p>
+<p><span class="pt">[terminal]</span> No TAC, primeiro em amarelo, testa se a lista de fora é um <code>Cons</code>, com a tag em <code>l[0]</code>. Se for, em azul, carrega o tail, que está em <code>l[16]</code>, num temporário.
+Aí, de novo em amarelo, testa a tag <b>desse</b> temporário: o tail também é um <code>Cons</code>? E repara que os dois testes pulam pro <b>mesmo</b> <code>Label5</code>. Só depois, em verde, o <code>x</code> recebe o campo.</p>
+<p><span class="pt">[Card 1]</span> Isso é o primeiro ponto: um rótulo de falha por braço. Falhar no nível de fora ou no de dentro leva ao mesmo lugar, o próximo braço, não importa a profundidade.</p>
+<p><span class="pt">[Card 2]</span> Segundo, testes antes dos bindings. Se o tail fosse <code>Nil</code>, o salto acontece antes de qualquer escrita. Um braço que falha nunca deixa variável meio preenchida.</p>
+<p><span class="pt">[Card 3]</span> Terceiro, no TAC não existe escopo, então o binding vira uma variável comum. Isso é seguro porque o checker da Entrega 2 proíbe sombreamento: o <code>x</code> nunca sobrescreve uma variável que esteja visível.</p>
+<p><span class="pt">[Card 4]</span> E por último, o <code>_</code> e o <code>x</code> não geram teste. Por isso o segundo braço, o <code>_</code>, começa direto no corpo.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — bindings como variáveis comuns</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd>O binding <code>x</code> vira a variável TAC <code>x</code>, sem renomear.</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Renomear cada binding com um nome único (<code>x_arm1</code>) para simular escopo.</dd>
+<dt>POR QUE ASSIM</dt><dd>A regra "sem sombreamento" da Entrega 2 já garante que o nome não colide com nada visível.</dd>
+<dt>POR QUE É BOM</dt><dd>Uma decisão do checker na entrega passada evita código no gerador agora, e o TAC fica legível com os nomes do programa.</dd>
+</dl></div>
+
+<p class="trans"><b>Transição (passa para o Lucas) →</b> "Isso fecha construtores e <code>match</code>. Mas pra esse TAC aparecer de verdade, faltavam algumas peças no gerador base. O Lucas mostra quais."</p>
+</section>
+
+<!-- ======================= SLIDE 17 ======================= -->
+<section class="slide">
+<div class="kick">Slide 17</div>
+<h2>Habilitadores: o mínimo do gerador base</h2>
+<div class="meta"><span class="who L">Lucas</span> · Tempo: ≈ 1 min 20 s · Objetivo: justificar as três mudanças fora de ADT</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>Três coisas do gerador base estavam em <code>todo!()</code> ou incompletas, e sem elas nenhum programa com ADT seria traduzido: (1) só a <code>main</code> era traduzida — agora
+<code>translate_program</code> traduz todas as funções na ordem do arquivo, cada uma começando com um rótulo com o nome dela; (2) <code>Decl</code> (<code>T x = e</code>) virou "avaliar e, copiar para x";
+(3) <code>return e</code> virou <code>return a</code>, e <code>return;</code> virou <code>return</code>.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p>Valeu, Eduardo. Pra tudo isso funcionar num programa de verdade, a gente precisou de três peças do gerador base. São os habilitadores.</p>
+<p><span class="pt">[coluna 01]</span> Primeira: traduzir <b>todas as funções</b>. Em vermelho, como era: pegava só a <code>main</code>. Em verde, como ficou: percorre todas as funções do programa, na ordem do arquivo, e cada uma começa com um rótulo com o nome dela.</p>
+<p><span class="pt">[coluna 02]</span> Segunda: o <b><code>Decl</code></b>, que é declaração com tipo, como <code>Shape s = Circle(3)</code>. Antes caía em <code>todo!()</code>. Agora é tratado como uma atribuição: avalia o lado direito e copia pra variável, o <code>s := temp1</code> que a gente já viu.</p>
+<p><span class="pt">[coluna 03]</span> Terceira: o <b><code>return</code></b>. Também era <code>todo!()</code>. Agora <code>return e</code> vira <code>return</code> do endereço calculado, e o <code>return</code> sem valor vira <code>return</code> puro.</p>
+<p><span class="pt">[nota de baixo]</span> E por que entraram, mesmo não sendo de ADT? Porque sem eles nenhum programa com ADT era traduzível: todo <code>match</code> está fora da <code>main</code>, todo valor é guardado com <code>Decl</code>, e o padrão do nosso exemplo é <code>return</code> dentro do braço.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Além dessas peças, teve uma correção: o trCond, que fazia o teste do professor falhar."</p>
+</section>
+
+<!-- ======================= SLIDE 18 ======================= -->
+<section class="slide">
+<div class="kick">Slide 18</div>
+<h2>trCond conforme os slides do professor</h2>
+<div class="meta"><span class="who L">Lucas</span> · Tempo: ≈ 1 min 50 s · Objetivo: mostrar a regra, a diferença antes/depois e a única divergência consciente</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p><code>trCond(c, Lf)</code> traduz uma condição em saltos: <b>salta para <code>Lf</code> quando <code>c</code> é falsa</b> e simplesmente continua quando é verdadeira. Para um relacional,
+isso significa saltar com o operador <b>negado</b> (<code>x &lt; y</code> vira <code>if x &gt;= y goto Lf</code>). O <code>if/else</code> precisa então só de dois rótulos: <code>L_else</code> e <code>L_end</code>.
+O código antigo saltava no caso verdadeiro e precisava de três. A única divergência dos slides é no <code>||</code>: o slide avalia o lado esquerdo como valor, mas relacional como valor
+ainda não existe no gerador (é <code>todo!()</code>), então <code>x &lt; y || c</code> quebraria. Usamos trCond nos dois lados, com o mesmo resultado lógico.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[regra, esquerda em cima]</span> A regra dos slides do professor é: <code>trCond</code> de uma condição com um rótulo <code>Lf</code> salta pra <code>Lf</code> quando a condição é <b>falsa</b>,
+e cai no caminho verdadeiro quando é verdadeira. Por isso um relacional usa o operador <b>negado</b>, como na tabelinha: menor vira maior-ou-igual, igual vira diferente, e assim por diante.</p>
+<p><span class="pt">[antes / depois, direita]</span> Pro <code>if (x &lt; y)</code> do topo, olha a diferença. Em vermelho, antes: salta pro <code>Label1</code> se for verdade, senão <code>goto Label2</code>, e no fim um terceiro rótulo.
+Em verde, depois: <code>if x &gt;= y goto Label1</code>, ou seja, se for falso vai pro <code>else</code>; senão segue direto pro <code>then</code>. Um salto e um rótulo a menos por condição,
+e o <code>if/else</code> passa a criar só <code>L_else</code> e <code>L_end</code>, exatamente como a regra <code>IfElse</code> do professor.</p>
+<p><span class="pt">[terminal, esquerda embaixo]</span> E com isso, o teste do professor, que falhava no slide 5, agora passa.</p>
+<p><span class="pt">[card do meio, esquerda]</span> Teve uma única diferença consciente, no <code>||</code>. O slide traduz o lado esquerdo do <code>||</code> como valor. Mas relacional como valor não existe no gerador ainda,
+então <code>x &lt; y || c</code> quebraria. A gente usa trCond nos dois lados, como na fórmula: se o lado esquerdo falhar, tenta o direito; se der certo, pula pro verdadeiro. Mesmo resultado, sem regressão.</p>
+</div>
+
+<div class="box dec"><div class="t">Decisão de projeto — || só com trCond</div><dl>
+<dt>O QUE ESCOLHEMOS</dt><dd><code>trCond(a, L_right) ++ [goto L_true, L_right:] ++ trCond(b, Lf) ++ [L_true:]</code>.</dd>
+<dt>ALTERNATIVA DESCARTADA</dt><dd>Seguir o slide ao pé da letra (lado esquerdo como valor), ou implementar relacional como valor só para isso.</dd>
+<dt>POR QUE ASSIM</dt><dd>O gerador antigo traduzia <code>x &lt; y || c</code>; seguir o slide literalmente faria esse caso cair em <code>todo!()</code>.</dd>
+<dt>POR QUE É BOM</dt><dd>Mesma lógica de curto-circuito, nenhum caso que funcionava passa a falhar, e a diferença está documentada no relatório.</dd>
+</dl></div>
+
+<p class="trans"><b>Transição →</b> "Agora juntando tudo num programa só."</p>
+</section>
+
+<!-- ======================= SLIDE 19 ======================= -->
+<section class="slide">
+<div class="kick">Slide 19</div>
+<h2>Exemplo completo: minic --tac tests/fixtures/tac_adt.minic</h2>
+<div class="meta"><span class="who L">Lucas</span> · Tempo: ≈ 1 min 35 s · Objetivo: mostrar o caminho completo, do arquivo ao TAC impresso</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>O arquivo é o mesmo exemplo de toda a apresentação. O terminal resume a saída: <code>area</code> e <code>second_or_zero</code> já foram mostrados (slides 15 e 16) e aparecem com "…";
+a <code>main</code> aparece inteira: o <code>Circle(3)</code> (<code>param 16</code>, alocação, tag 0, campo 3), o <code>Decl</code> (<code>s := temp8</code>), a lista (slide 11) e a chamada a <code>print</code>.
+Para imprimir foi preciso implementar <code>Display</code> nas instruções, na notação dos slides do professor, e a flag <code>--tac</code> em <code>main.rs</code>.
+Este é um bom ponto para a <b>demonstração ao vivo</b>, se houver tempo (ver checklist no fim).</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[código, esquerda]</span> Aqui está o programa inteiro: os dois tipos, a <code>area</code> com o <code>match</code> simples, a <code>second_or_zero</code> com o padrão aninhado, e a <code>main</code> que monta um círculo e uma lista e imprime.</p>
+<p><span class="pt">[terminal, direita]</span> E aqui, a saída do <code>minic --tac</code> nesse arquivo. As duas primeiras funções a gente já viu nos slides 15 e 16, então estão resumidas.
+A <code>main</code> está inteira: <code>param 16</code> e a chamada ao <code>@alloc</code>, a tag 0 e o campo 3, que é o <code>Circle(3)</code>; o <code>s := temp8</code>, que é o <code>Decl</code>;
+os três blocos da lista, como no slide 11; e no fim a chamada ao <code>print</code>. Ou seja: o programa vai do arquivo até o TAC sem passar por nenhum <code>todo!()</code>.</p>
+<p><span class="pt">[card do meio]</span> Pra imprimir isso, a gente implementou a forma de exibir cada instrução, na mesma notação dos slides do professor, e a flag <code>--tac</code> no executável.</p>
+<p><span class="pt">[nota]</span> E pra deixar claro: o exemplo usa soma em vez de multiplicação e não chama função dentro de expressão, porque essas partes são do MiniC base e continuam em <code>todo!()</code>.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"E esse programa roda?"</b> Roda pelo interpretador: <code>minic --run tests/fixtures/tac_adt.minic</code> imprime <code>Shape::Circle(3)</code>. O TAC em si não tem quem execute; ele é a entrada de um backend.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "E como a gente sabe que essa saída está certa? Pelos testes."</p>
+</section>
+
+<!-- ======================= SLIDE 20 ======================= -->
+<section class="slide">
+<div class="kick">Slide 20</div>
+<h2>Testes: sequência exata de instruções</h2>
+<div class="meta"><span class="who L">Lucas</span> · Tempo: ≈ 1 min 20 s · Objetivo: mostrar o que é verificado e como</div>
+
+<div class="box entender"><div class="t">Para entender</div>
+<p>São 8 testes em <code>tests/tac_gen.rs</code>: o do professor e 7 novos. Cada teste escreve um programa MiniC numa string, passa pelo parser, pelo type checker e pelo
+<code>translate_program</code>, e compara a lista de instruções com a esperada, instrução por instrução. Como não existe interpretador de TAC, esse é o oráculo: qualquer instrução
+a mais, a menos ou fora de ordem quebra o teste. Além disso, <code>tests/cli/tac.test</code> (formato shelltest) roda o executável com <code>--tac</code> e confere a saída inteira, e também o caso de erro de tipo.</p>
+</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[tabela, esquerda]</span> A gente tem oito testes no arquivo <code>tac_gen</code>. O primeiro, com a etiqueta verde, é o do professor, que agora passa. Os outros sete são nossos, e cada linha diz o que ele garante:
+o construtor com payload confere o tamanho, o <code>@alloc</code>, a tag e os campos; o sem payload confere que aloca só 8 bytes; o <code>match</code> simples confere teste de tag, bindings e <code>return</code> no braço;
+o aninhado confere que o teste de dentro usa o mesmo rótulo de falha; tem um pro binding do valor inteiro, um que confere que todas as funções aparecem na ordem, e um da notação de exibição.</p>
+<p><span class="pt">[card "como são escritos"]</span> E todos funcionam do mesmo jeito: um programa MiniC numa string passa por parse, type check e tradução, e o resultado é comparado com a lista esperada.
+Qualquer instrução a mais, a menos ou fora de ordem quebra o teste.</p>
+<p><span class="pt">[terminal + CLI]</span> No terminal, os oito passam, e a suíte inteira do projeto também. E no card de baixo, um teste de linha de comando roda o <code>--tac</code> no arquivo do slide anterior e confere a saída inteira, além de conferir que um erro de tipo é pego antes da geração.</p>
+</div>
+
+<div class="box perg"><div class="t">Só se perguntarem</div>
+<p><b>"Comparar a sequência exata não deixa os testes frágeis?"</b> Um pouco: se mudar a numeração de rótulos, o teste muda. Mas para um gerador de código a sequência <i>é</i> o comportamento; sem um executor de TAC, é o oráculo mais forte que existe.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "Pra fechar, o que ficou de fora e o que viria depois."</p>
+</section>
+
+<!-- ======================= SLIDE 21 ======================= -->
+<section class="slide">
+<div class="kick">Slide 21</div>
+<h2>Limitações e próximos passos</h2>
+<div class="meta"><span class="who L">Lucas</span> · Tempo: ≈ 1 min · Objetivo: ser honesto sobre os limites e fechar com o fio condutor</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p><span class="pt">[vermelho, esquerda]</span> Sobre as limitações: as partes do MiniC base que já eram <code>todo!()</code> continuam assim, como <code>while</code>, multiplicação, chamada dentro de expressão e arrays.
+Por isso alguns exemplos maiores do repositório ainda não são traduzidos por inteiro. O <code>@alloc</code> é só um nome: quem implementa a memória é o backend final.
+E não existe interpretador de TAC, então a correção é verificada pela sequência das instruções.</p>
+<p><span class="pt">[verde, direita]</span> Como próximos passos: guardar a tag direto, sem alocação, pras variantes sem campo; ler a tag uma vez só por <code>match</code>, com uma árvore de decisão;
+implementar o <code>@alloc</code> e esse layout num backend RISC-V ou LLVM; e completar o gerador base.</p>
+<p><span class="pt">[resumo, embaixo]</span> E o resumo da entrega toda está aqui embaixo: um valor ADT vira <b>memória com tag e campos</b>; o <code>match</code> vira <b>ler a tag e saltar</b>.
+Tudo com as instruções que o TAC já tinha, e com as garantias do checker, exaustividade e sem sombreamento, deixando a tradução simples.</p>
+</div>
+
+<p class="trans"><b>Transição →</b> "É isso."</p>
+</section>
+
+<!-- ======================= SLIDE 22 ======================= -->
+<section class="slide">
+<div class="kick">Slide 22</div>
+<h2>Encerramento</h2>
+<div class="meta"><span class="who L">Lucas</span> · Tempo: ≈ 20 s · Objetivo: agradecer e abrir para perguntas</div>
+
+<div class="box fala"><div class="t">O que falar</div>
+<p>Essa foi a terceira entrega: o MiniC agora leva tipos algébricos e pattern matching até o código de três endereços. Obrigado, e a gente fica à disposição pra perguntas.</p>
+</div>
+
+<div class="box entender"><div class="t">Durante as perguntas</div>
+<p>Quem apresentou o bloco responde: dúvida sobre memória ou construtor, Davi; sobre <code>match</code> e padrões, Eduardo; sobre trCond, testes ou CLI, Lucas; sobre escopo e TAC em geral, Cleber.
+Se ninguém souber na hora, a resposta honesta é "não testamos esse caso; pela regra, deveria acontecer X".</p>
+</div>
+
+<!-- ======================= PERGUNTAS ======================= -->
+<h3 style="margin-top:26px;">Perguntas prováveis da banca</h3>
+
+<h4>1. Esse TAC executa? Quem implementa o <code>@alloc</code>?</h4>
+<p>Não existe executor de TAC no projeto. O TAC é a entrada de um backend (RISC-V, LLVM), que forneceria <code>@alloc</code> como uma rotina de alocação (um <code>malloc</code>).
+O mesmo programa roda hoje pelo interpretador com <code>--run</code>.</p>
+
+<h4>2. Por que gastar uma alocação com <code>None</code>?</h4>
+<p>Para todo valor ADT ter a mesma forma (um endereço com a tag em <code>[0]</code>). Assim o <code>match</code> não precisa distinguir "número imediato" de "endereço".
+O custo está marcado no código como simplificação consciente; o caminho de melhoria é guardar a tag no lugar do endereço.</p>
+
+<h4>3. O que acontece se nenhum braço casar?</h4>
+<p>Não acontece com programa válido: o type checker da Entrega 2 rejeita <code>match</code> não exaustivo. Por isso o último <code>L_next</code> cai direto em <code>L_end</code>, sem código de erro.</p>
+
+<h4>4. Por que ler a tag de novo em cada braço?</h4>
+<p>É a tradução direta da semântica "primeiro braço que casa", fácil de conferir contra o interpretador. Ler uma vez e despachar (árvore de decisão) é otimização e está nos próximos passos.</p>
+
+<h4>5. Bindings não precisam de escopo no TAC?</h4>
+<p>O TAC não tem escopo. Usar o nome direto é seguro porque o checker proíbe sombreamento: nenhum binding pode ter o nome de uma variável visível.</p>
+
+<h4>6. Tags se repetem entre tipos (<code>Circle</code> e <code>Cons</code> são 0). Isso não dá conflito?</h4>
+<p>Não. A tag só é comparada dentro de um <code>match</code>, e o checker garante que padrão e scrutinee têm o mesmo tipo.</p>
+
+<h4>7. Por que 8 bytes para todo campo, até <code>bool</code>?</h4>
+<p>Inteiro, float, booleano e endereço cabem em uma palavra, e o deslocamento passa a depender só da posição do campo. Compactar é otimização de backend.</p>
+
+<h4>8. Por que não criar uma instrução <code>Alloc</code>?</h4>
+<p>Mudaria o IR e obrigaria todo consumidor dele a tratá-la. Como chamada, reaproveita <code>param</code>/<code>call</code>. O <code>@</code> no nome impede colisão com funções do usuário.</p>
+
+<h4>9. Por que o <code>||</code> não segue o slide do professor?</h4>
+<p>O slide avalia o lado esquerdo como valor, e relacional como valor ainda é <code>todo!()</code>. Seguir à risca quebraria <code>x &lt; y || c</code>, que já funcionava.
+Com trCond nos dois lados o resultado lógico é o mesmo. Está documentado no relatório (<code>docs/19-relatorio-tac-adt.md</code>).</p>
+
+<h4>10. Como vocês sabem que está correto sem executar?</h4>
+<p>Os testes comparam a sequência exata de instruções com a esperada, montada à mão a partir das regras. A semântica de referência é a do interpretador da Entrega 2, que continua com os testes dele passando.</p>
+
+<h4>11. Por que tem um <code>goto</code> depois do <code>return</code>?</h4>
+<p>Vem da regra geral do braço (corpo + <code>goto L_end</code>). Nunca executa e não muda o resultado; remover é tarefa de uma otimização de código morto.</p>
+
+<h4>12. Por que avaliar os argumentos antes de alocar o objeto?</h4>
+<p>É a ordem da regra: o objeto só é criado quando todos os valores já estão prontos. Com aninhamento, os blocos internos ficam prontos primeiro e o externo só guarda os endereços.</p>
+
+<!-- ======================= DEMO ======================= -->
+<h3 style="margin-top:22px;">Checklist da demonstração (opcional, no slide 19)</h3>
+<ol>
+  <li>Antes da apresentação: <code>cargo build</code> e um terminal aberto na raiz do repositório, com fonte grande.</li>
+  <li>Mostrar o TAC: <code>cargo run -q -- --tac tests/fixtures/tac_adt.minic</code></li>
+  <li>Mostrar que o programa também roda: <code>cargo run -q -- --run tests/fixtures/tac_adt.minic</code> (imprime <code>Shape::Circle(3)</code>)</li>
+  <li>Mostrar os testes: <code>cargo test --test tac_gen</code> (8 passed)</li>
+  <li>Plano B, se algo der errado: voltar para o slide 19, que tem a mesma saída impressa. Não depurar ao vivo.</li>
+</ol>
+<p style="font-size:9pt;color:#57606a;">A demonstração usa uns 40 s a mais. Se o tempo estiver apertado, pule: o slide já mostra a saída real.</p>
+</section>
+
+</body>
+</html>

@@ -1,11 +1,15 @@
 use std::{env, fs, process};
 
-use mini_c::{interpreter::interpret, parser::program, semantic::type_check};
+use mini_c::{
+    codegen::tac_code_gen::translate_program, interpreter::interpret, ir::tac::Instruction,
+    parser::program, semantic::type_check,
+};
 use nom::combinator::all_consuming;
 
 fn usage() -> ! {
     eprintln!("Usage: minic --check <file.minic>");
     eprintln!("       minic --run   <file.minic>");
+    eprintln!("       minic --tac   <file.minic>");
     process::exit(1);
 }
 
@@ -57,6 +61,12 @@ fn main() {
             if let Err(e) = interpret(&checked) {
                 eprintln!("{}", e);
                 process::exit(1);
+            }
+        }
+        "--tac" => {
+            for instruction in translate_program(checked) {
+                let indent = if matches!(instruction, Instruction::Label(_)) { "" } else { "  " };
+                println!("{}{}", indent, instruction);
             }
         }
         // Task 1.1: unknown flag

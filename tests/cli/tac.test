@@ -1,0 +1,63 @@
+# --tac prints the TAC of constructors and match statements
+$ ./target/debug/mini_c --tac tests/fixtures/tac_adt.minic
+area:
+  temp1 := s[0]
+  if temp1 != 0 goto Label2
+  r := s[8]
+  temp2 := r + r
+  return temp2
+  goto Label1
+Label2:
+  temp3 := s[0]
+  if temp3 != 1 goto Label3
+  w := s[8]
+  h := s[16]
+  temp4 := w + h
+  return temp4
+  goto Label1
+Label3:
+Label1:
+  return 0
+second_or_zero:
+  temp5 := l[0]
+  if temp5 != 0 goto Label5
+  temp6 := l[16]
+  temp7 := temp6[0]
+  if temp7 != 0 goto Label5
+  x := temp6[8]
+  return x
+  goto Label4
+Label5:
+  return 0
+  goto Label4
+Label6:
+Label4:
+  return 0
+main:
+  param 16
+  temp8 := call @alloc, 1
+  temp8[0] := 0
+  temp8[8] := 3
+  s := temp8
+  param 8
+  temp9 := call @alloc, 1
+  temp9[0] := 1
+  param 24
+  temp10 := call @alloc, 1
+  temp10[0] := 0
+  temp10[8] := 2
+  temp10[16] := temp9
+  param 24
+  temp11 := call @alloc, 1
+  temp11[0] := 0
+  temp11[8] := 1
+  temp11[16] := temp10
+  l := temp11
+  param s
+  call print, 1
+>=0
+
+# --tac on a type-error program fails before code generation
+$ ./target/debug/mini_c --tac tests/fixtures/cli_type_mismatch.minic
+>2 /Type error/
+>=1

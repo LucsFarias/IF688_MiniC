@@ -1,0 +1,24 @@
+type Shape = Circle(int) | Rectangle(int, int);
+type List = Cons(int, List) | Nil;
+
+int area(Shape s) {
+  match (s) {
+    Circle(r) => { return r + r; }
+    Rectangle(w, h) => { return w + h; }
+  }
+  return 0;
+}
+
+int second_or_zero(List l) {
+  match (l) {
+    Cons(_, Cons(x, _)) => { return x; }
+    _ => { return 0; }
+  }
+  return 0;
+}
+
+void main() {
+  Shape s = Circle(3);
+  List l = Cons(1, Cons(2, Nil));
+  print(s);
+}

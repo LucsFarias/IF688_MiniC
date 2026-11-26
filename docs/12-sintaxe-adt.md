@@ -141,9 +141,11 @@ Uma alternativa `_` ou um binding que capture o valor inteiro torna a
 cobertura exaustiva. A verificação também considera os campos de padrões
 aninhados.
 
+A geração de TAC para construtores e `match` está descrita em
+[19-relatorio-tac-adt.md](19-relatorio-tac-adt.md) (`minic --tac`).
+
 ## 6. Fora de escopo
 
 - padrões literais (`Some(0)`), guards e desestruturação de arrays;
-- geração TAC de construtores ADT e `match` (o backend atual é parcial);
 - representação de ADTs em backends de máquina, RISC-V, WebAssembly ou LLVM;
 - mudanças na API da biblioteca padrão.
